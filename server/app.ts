@@ -58,19 +58,6 @@ api.get('/health', async (c) => {
   await pingDatabase();
   return c.json({ ok: true as const, db: true as const });
 });
-/**
- * 公開鍵の組（JWKS。`/api/auth/jwks`）は Vercel の CDN に持たせ、関数を起こさずに返す。
- * MCP のアクセストークンの検証（`requireMcpAuth`。server/mcp.ts）は鍵をこの URL から fetch する作りで、
- * 同じプロセスの中から渡す口が無い（受け取るのは http(s) の URL だけ）。インスタンスが起きるたびに
- * 自分へ取りに来るので、関数が応えると、呼ばれた側のインスタンスの起動まで待たされる。
- * 鍵は作り直さない限り変わらない（jwt プラグインの鍵の自動の入れ替えは使っていない。lib/auth.ts）ので、
- * 1 日持たせる。ブラウザ向けの Cache-Control（vercel.json の no-store）とは別の、Vercel の CDN だけが読む見出し。
- */
-const cacheJwksOnCdn: MiddlewareHandler = async (c, next) => {
-  await next();
-  if (c.res.ok) c.header('Vercel-CDN-Cache-Control', 'max-age=86400, stale-while-revalidate=86400');
-};
-api.get('/auth/jwks', cacheJwksOnCdn);
 api.on(['GET', 'POST'], '/auth/*', authHandler);
 // MCP は OAuth のアクセストークンで保護する（セッションではない）
 api.route('/mcp', mcpRoutes);

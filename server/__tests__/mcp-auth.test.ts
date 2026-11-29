@@ -44,22 +44,15 @@ async function issueAccessToken(refreshToken: string): Promise<string> {
   return ((await res.json()) as { access_token: string }).access_token;
 }
 
-it('検証に使う公開鍵の組は、CDN に持たせて関数を起こさずに返す', async () => {
-  const res = await app.request('/api/auth/jwks');
-  expect(res.status).toBe(200);
-  expect(res.headers.get('vercel-cdn-cache-control')).toContain('max-age=86400');
-  expect(((await res.json()) as { keys: unknown[] }).keys).toBeInstanceOf(Array);
-});
-
 describe('MCP のアクセストークン', () => {
   let userId: string;
   beforeEach(async () => {
     ({ userId } = await resetUsers());
-    // requireMcpAuth が公開鍵を取りに行く先（このアプリ自身）へ、ネットワークを通さずに送る
+    // 公開鍵は同じプロセスの中で読む（理由は docs/features/mcp.md）。自分の /api/auth/jwks への要求は断る
     const fetch = globalThis.fetch;
     vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) =>
       String(input instanceof Request ? input.url : input).endsWith('/api/auth/jwks')
-        ? Promise.resolve(app.request('/api/auth/jwks'))
+        ? Promise.reject(new TypeError('the JWKS must be read in-process'))
         : fetch(input, init),
     );
   });
