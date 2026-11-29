@@ -94,7 +94,7 @@ export function serveMcp(
 
 /**
  * MCP エンドポイント。
- * requireMcpAuth が Bearer の JWT を JWKS で検証し（署名・issuer・audience・期限）、未認証には
+ * requireMcpAuth が Bearer の JWT を JWKS で検証し（署名・issuer・audience・期限。鍵は同じプロセスの中で読む）、未認証には
  * RFC 9728 の WWW-Authenticate を返してクライアントに認可フローを始めさせる。
  * トークンの sub をユーザー、azp（トークンを受け取った OAuth クライアント）を MCP クライアントとしてツールに渡す。
  * トークンの発行のもとになった許可（`CONSENT_ID_CLAIM`）が今もあるか（設定で失効していないか）を要求ごとに
