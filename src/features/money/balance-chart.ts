@@ -1,26 +1,18 @@
 import type { DefaultLabelFormatterCallbackParams } from 'echarts';
-import type { LineSeriesOption } from 'echarts/charts';
-import type {
-  AriaComponentOption,
-  DataZoomComponentOption,
-  GridComponentOption,
-  LegendComponentOption,
-  TooltipComponentOption,
-} from 'echarts/components';
-import { type ComposeOption, format } from 'echarts/core';
+import type { DataZoomComponentOption } from 'echarts/components';
+import { format } from 'echarts/core';
 import { addCalendarMonths, startOfDate, toDateString } from '../../../shared/date.ts';
 import { BALANCE_WINDOW_MONTHS, type MoneyBalance } from '../../../shared/money.ts';
 import type { DateString } from '../../../shared/types.ts';
+import type { ChartWindow } from '../../lib/chart-window.ts';
 import { formatDateWithYear, formatMonthDay } from '../../lib/date.ts';
+import type { ChartOption } from '../../lib/ui/use-echarts.ts';
 import { formatYen } from '../../lib/yen.ts';
 
 /**
  * 残高の推移のグラフ（お金の画面の口座のタイルから開く）の、表示に依らない計算。グラフの部品（`BalanceChart`）は
  * ここで作った値を ECharts に渡して描くだけにする。
  */
-
-/** グラフに出している期間（ECharts の時間軸の値。その日の 0:00 JST の時刻） */
-export type ChartWindow = { start: number; end: number };
 
 /** 最初に出す期間: 今日までの過去 3 か月 */
 export function defaultWindow(day: DateString): ChartWindow {
@@ -81,11 +73,6 @@ export function axisRange(min: number, max: number): { min: number; max: number 
   };
 }
 
-/** 古いほうを読み足す境目: 出している期間の始まりから、期間の長さの半分より手前まで読んでいなければ読み足す */
-export function needsEarlier(window: ChartWindow, earliest: number | undefined): boolean {
-  return earliest === undefined || earliest > window.start - (window.end - window.start) / 2;
-}
-
 /** 縦軸の目盛り（「120万」「¥5,000」）。1 万円以上は万で数え、狭い画面でも目盛りの幅を取りすぎない */
 export function formatAxisYen(value: number): string {
   return Math.abs(value) >= 10_000
@@ -100,16 +87,6 @@ export function formatWindow({ start, end }: ChartWindow): string {
   return `${year(start)}/${formatMonthDay(new Date(start))} 〜 ${endYear}${formatMonthDay(new Date(end))}`;
 }
 
-/** グラフの設定（ECharts の option）。使う部品の分だけの型 */
-export type ChartOption = ComposeOption<
-  | LineSeriesOption
-  | GridComponentOption
-  | TooltipComponentOption
-  | DataZoomComponentOption
-  | LegendComponentOption
-  | AriaComponentOption
->;
-
 /** 縮めて出せる最も短い期間（1 週間） */
 const MIN_SPAN = 7 * 24 * 60 * 60 * 1000;
 
@@ -120,12 +97,7 @@ const DATA_ZOOM: DataZoomComponentOption = {
   minValueSpan: MIN_SPAN,
 };
 
-/** option に出している期間を添える（`useECharts` が option を当てるとき） */
-export function withWindow(option: ChartOption, { start, end }: ChartWindow): ChartOption {
-  return { ...option, dataZoom: [{ ...DATA_ZOOM, startValue: start, endValue: end }] };
-}
-
-/** 選んだ口座の推移を積み上げた、塗りつぶし付きの折れ線グラフの設定（期間は `withWindow` で添える） */
+/** 選んだ口座の推移を積み上げた、塗りつぶし付きの折れ線グラフの設定（期間は `useECharts` が添える） */
 export function chartOption(
   balances: readonly MoneyBalance[],
   accounts: readonly string[],
@@ -137,6 +109,7 @@ export function chartOption(
     animation: false,
     aria: { enabled: true },
     grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
+    dataZoom: [DATA_ZOOM],
     legend: {
       show: false,
       selected: Object.fromEntries(accounts.map((name) => [name, selected.includes(name)])),

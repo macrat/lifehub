@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box';
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import type { CareType } from '../../../shared/validation/lemon.ts';
 import {
   LemonClimateTiles,
@@ -40,7 +40,7 @@ export const Route = createFileRoute('/_authenticated/lemon')({
 /**
  * レモンの木の世話。項目ごとの状況と記録の履歴。
  * 履歴は上が新しく下が古い無限スクロールで、最初に出す位置は `HistoryList` が決め、下へ進むと古いほうのページを読む。
- * 状況のタイルの下に、レモンの木のそばの温湿度計の直近 24 時間の気温・湿度の最低〜最高を 2 タイルで出す。
+ * 状況のタイルの下に、レモンの木のそばの温湿度計の直近 24 時間の気温・湿度の最低〜最高を 2 タイルで出す（押すと温湿度の推移）。
  * 絞り込みのフォームとタイルは一覧の上に貼り付け、お金の画面と同じく下へスクロールすると隠れ、少し戻すと出てくる
  * （絞り込みのフォームを開いている間は隠さない）。
  * 履歴の行を単押しすると詳細、長押しするとその詳細が編集で開く（アプリ全体の「単押しは閲覧、長押しは編集」）。
@@ -60,6 +60,7 @@ function LemonPage() {
   // 追加のフォームと、最初から選んでおく項目（状況のタイルから開くとその項目）
   const adding = useOpenWith<CareType[]>();
   const selection = useRecordSelection<CareLog>();
+  const navigate = useNavigate();
 
   const openAdd = () => adding.open(DEFAULT_CARE_TYPES);
   useAddShortcut(search.add, openAdd);
@@ -86,7 +87,12 @@ function LemonPage() {
                 )}
               </QueryView>
               <QueryView query={climateQuery} skeleton={<LemonClimateTilesSkeleton />}>
-                {(climate) => <LemonClimateTiles climate={climate} />}
+                {(climate) => (
+                  <LemonClimateTiles
+                    climate={climate}
+                    onOpen={() => navigate({ to: '/lemon/climate' })}
+                  />
+                )}
               </QueryView>
             </Box>
           </>

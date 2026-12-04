@@ -1,21 +1,16 @@
-import { LEMON_CLIMATE_HOURS, type LemonClimate } from '../../../shared/climate.ts';
-import type { DateRange } from '../../../shared/date.ts';
+import {
+  CLIMATE_PAGE_DAYS,
+  type ClimateMeter,
+  type ClimateReading,
+  LEMON_CLIMATE_HOURS,
+  type LemonClimate,
+} from '../../../shared/climate.ts';
+import { addDays, type DateRange, startOfDate, today } from '../../../shared/date.ts';
+import type { DateString, HistoryPage } from '../../../shared/types.ts';
 import { NotFoundError } from '../../lib/errors.ts';
 import { readSwitchBotCredentials } from './credentials.ts';
 import * as repository from './repository.ts';
 import { fetchMeterStatus, fetchMeters, type SwitchBotCredentials } from './switchbot.ts';
-
-/** 温湿度計の 1 回の値（`readAt` は LifeHub が SwitchBot から読んだ時刻。ISO 8601） */
-type ClimateReading = { readAt: string; temperature: number; humidity: number };
-
-/** 温湿度計 1 台（画面でレモンの木のそばの 1 台を選ぶための一覧の 1 行） */
-export type ClimateMeter = {
-  deviceId: string;
-  name: string;
-  nearLemon: boolean;
-  /** 最新の値。まだ 1 度も読めていなければ null */
-  latest: ClimateReading | null;
-};
 
 const toReading = (row: Omit<repository.ReadingRow, 'deviceId'>): ClimateReading => ({
   readAt: row.readAt.toISOString(),
@@ -98,6 +93,26 @@ export async function getLemonClimate(now: Date = new Date()): Promise<LemonClim
       ? { minTemperature, maxTemperature, minHumidity, maxHumidity }
       : null;
   return { name, range };
+}
+
+/**
+ * 温湿度計 1 台の推移の 1 ページ（推移の画面のグラフ）。before（省けば明日）より前の `CLIMATE_PAGE_DAYS` 日の値を時刻順に。
+ * nextCursor はそのページの始まりの日で、それより前の値が無ければ null。
+ * WHY 件数ではなく期間で区切る: グラフは期間で見るもので、開いたときに要る期間が 1 回の取得で揃う。
+ */
+export async function getReadingPage(
+  deviceId: string,
+  before: DateString | undefined,
+  now: Date = new Date(),
+): Promise<HistoryPage<ClimateReading>> {
+  const end = before ?? addDays(today(now), 1);
+  const from = addDays(end, -CLIMATE_PAGE_DAYS);
+  const { rows, hasOlder } = await repository.findMeterReadings(
+    deviceId,
+    startOfDate(from),
+    startOfDate(end),
+  );
+  return { items: rows.map(toReading), nextCursor: hasOlder ? from : null };
 }
 
 /** 温湿度計 1 台の期間の記録（MCP 用。日ごとの最低・最高と、求めれば 1 回ごとの値） */

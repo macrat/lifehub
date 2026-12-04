@@ -103,6 +103,28 @@ export async function findReadings(range: DateRange): Promise<ReadingRow[]> {
     .orderBy(asc(climateReadings.deviceId), asc(climateReadings.readAt));
 }
 
+/** 1 台の [from, to) の値（時刻順）と、from より前にも値があるか */
+export async function findMeterReadings(
+  deviceId: string,
+  from: Date,
+  to: Date,
+): Promise<{ rows: ReadingRow[]; hasOlder: boolean }> {
+  const ofMeter = eq(climateReadings.deviceId, deviceId);
+  const [rows, older] = await Promise.all([
+    db
+      .select()
+      .from(climateReadings)
+      .where(and(ofMeter, gte(climateReadings.readAt, from), lt(climateReadings.readAt, to)))
+      .orderBy(asc(climateReadings.readAt)),
+    db
+      .select({ deviceId: climateReadings.deviceId })
+      .from(climateReadings)
+      .where(and(ofMeter, lt(climateReadings.readAt, from)))
+      .limit(1),
+  ]);
+  return { rows, hasOlder: older.length > 0 };
+}
+
 /** 1 台の 1 日（JST）の最低・最高 */
 export type DailyRange = {
   deviceId: string;

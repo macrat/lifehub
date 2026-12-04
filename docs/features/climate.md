@@ -35,10 +35,23 @@ SwitchBot は過去の値を配らない（API にあるのは今の値だけ）
 
 ## レモンの木のそばの温湿度計
 
-- レモンの画面に出す 1 台を、温湿度計の中から選んで DB に持つ（`climate_meters.near_lemon`）。選ぶのは画面から（`climate.setLemonMeter`）。
+- レモンの画面に出す 1 台を、温湿度計の中から選んで DB に持つ（`climate_meters.near_lemon`）。選ぶのは「レモンのタブに表示するセンサー」の画面（[画面](#画面)。`climate.setLemonMeter`）。
 - 選べるのは多くても 1 台。DB の部分一意索引で強制し、選び替えは前の 1 台を外す文と新しい 1 台に付ける文を 1 つのトランザクションで行う（理由は `repository.ts` の `setNearLemon`）。
 - レモンの画面（[lemon.md](lemon.md#画面)）には、この 1 台の直近 24 時間（`shared/climate.ts` の `LEMON_CLIMATE_HOURS`）の気温と湿度の最低〜最高を出す（24 時間にする理由は `service.ts` の `getLemonClimate`）。
 - MCP の出力では、この 1 台に `nearLemonTree` の印を付ける。LLM が名前から推し量らずに、レモンの木の環境の値を選べるようにするため。
+
+## 画面
+
+- 温湿度の推移 `/lemon/climate?meter=デバイスID`（`src/routes/_authenticated/lemon_.climate.tsx`。レモンの画面の気温・湿度のタイルから開く。下部ナビには置かず、レモンのタブの中の画面として扱う）。
+  - AppBar は左から戻るボタン、出している温湿度計の名前と ▼、右端の設定（下記の選ぶ画面を開く）。期間は出さない。
+  - 名前を押すとメニューでほかの温湿度計に切り替える（URL の `meter`。履歴には積まない）。ここで選んでも、レモンのタブに出す温湿度計は変わらない。`meter` が無い・家に無い温湿度計なら、レモンのタブに出している 1 台、それも無ければ一覧の先頭を出す（`src/features/climate/search.ts` の `meterToShow`。一覧は名前の符号位置の順なので、先頭は名前しだい）。
+  - グラフ（`src/features/climate/components/ClimateChart.tsx`、設定は `climate-chart.ts`）: ECharts の 1 つのチャートに、上が気温・下が湿度の 2 つのグラフ（grid）をすき間なく縦に並べ、上のグラフの横軸は日付も線も出さずに 2 つが縦につながって見えるようにする（WHY 1 つのチャート: 理由は `chartOption`）。線グラフで面は塗らない。色は `shared/color.ts` の `hueColor` の line のトーンで、気温は色相 25（赤）、湿度は色相 255（青）。縦軸の上下の端のうち、境目に当たる目盛りは出さない（上下の目盛りが重なるため）。
+  - 開いたときは今までの 1 週間（`shared/climate.ts` の `CLIMATE_WINDOW_DAYS`）を出す。ドラッグで前後へ動かし、ピンチ・マウスホイールで拡大縮小する（最短 1 日。dataZoom は上下の横軸の両方に効く）。出している期間の始まりより、期間の長さの半分手前まで読んでいなければ古いほうを読み足す（`src/features/climate/use-climate-chart.ts`）ので、左へ動かし続けると記録を始めた時まで過去を見られる。
+  - 押す・マウスを乗せると、点線の縦線と、その時刻と気温・湿度（「12/3 04:00」「気温 9.4℃」「湿度 44%」）が出る。縦線は上下で同じ時刻に揃う（axisPointer の link）。
+  - 世話の記録（[lemon.md](lemon.md)。レモンの画面と同じ `careLogHistory` を読み、グラフを動かすと出している期間の手前まで読み足す）は、記録した時刻に縦線を引いて上下のグラフに通し、線の上端に項目のアイコン（`CARE_TYPE_ICONS`）を並べる（1 件に項目が複数あれば 1 本の線にアイコンを横に並べる）。項目の無い記録（メモ）は線を引かない。線を押しても世話の内容は出さない。アイコンは、部品を見えない所に描いて SVG の画像にしたもの（`care-icon-images.ts`。理由もそこ）。
+  - 系列の強調（押した系列の色を変える）は切る。強調の色は ECharts が色を読んで作るが、`oklch()` の色は読めず、押した位置で線が消えるため。
+  - 表は出さない。温湿度計が無ければ「温湿度計がまだありません」、その温湿度計の記録が無ければ「まだ記録がありません」。
+- レモンのタブに表示するセンサー `/lemon/climate/sensor`（`src/routes/_authenticated/lemon_.climate_.sensor.tsx`。推移の右端の設定から開く）: 温湿度計の一覧（名前は SwitchBot のアプリで付けた名前のまま）から 1 台をラジオボタンで選ぶ（`climate.setLemonMeter`。印は先に付け替え、タイルの値は送った後の取り直しで揃う）。選んでいなければどれも選ばれていない。
 
 ## データ
 
@@ -50,6 +63,7 @@ SwitchBot は過去の値を配らない（API にあるのは今の値だけ）
 |---|---|---|
 | `climate.meters` | 読み出し | 温湿度計の一覧（名前の符号位置の順）。デバイス ID・名前・レモンの木のそばか・最新の値（読んだ時刻・温度・湿度。まだ無ければ null） |
 | `climate.setLemonMeter` | 書き込み | レモンの木のそばの温湿度計を選ぶ（`{ deviceId }`。null で選ばない）。家に無い温湿度計なら NotFound |
+| `climate.readings` | 読み出し | 温湿度計 1 台の推移の 1 ページ（入力 `{ deviceId, before? }`。`{ items: [{ readAt, temperature, humidity }], nextCursor }`）。before（省けば明日）より前の 14 日（`CLIMATE_PAGE_DAYS`）の値を時刻順に。nextCursor はそのページの始まりの日で、それより前の値が無ければ null。WHY 件数ではなく期間で区切る: グラフは期間で見るもので、開いたときに要る期間（最初に出す 1 週間と、その半分手前までの先読み）が 1 回の取得で揃う |
 | `climate.lemon` | 読み出し | レモンの木のそばの温湿度計の名前と、直近 24 時間の気温・湿度の最低と最高（記録が無ければ null）。選んでいなければ null |
 
 ## MCP ツール

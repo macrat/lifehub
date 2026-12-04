@@ -1,30 +1,59 @@
-import { LineChart } from 'echarts/charts';
+import { LineChart, type LineSeriesOption } from 'echarts/charts';
 import {
   AriaComponent,
+  type AriaComponentOption,
+  type DataZoomComponentOption,
   DataZoomInsideComponent,
   GridComponent,
+  type GridComponentOption,
   LegendComponent,
+  type LegendComponentOption,
+  MarkLineComponent,
+  type MarkLineComponentOption,
   TooltipComponent,
+  type TooltipComponentOption,
 } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useEffect, useRef, useState } from 'react';
-import { type ChartOption, type ChartWindow, withWindow } from './balance-chart.ts';
+import type { ChartWindow } from '../chart-window.ts';
 
-// 使う部品だけを読み込む（ECharts 全体は大きい。この画面のチャンクにだけ入る）
+// 使う部品だけを読み込む（ECharts 全体は大きい。グラフのある画面のチャンクにだけ入る）
 echarts.use([
   LineChart,
   GridComponent,
   TooltipComponent,
   DataZoomInsideComponent,
   LegendComponent,
+  MarkLineComponent,
   AriaComponent,
   CanvasRenderer,
 ]);
 
+/** グラフの設定（ECharts の option）。読み込んだ部品の分だけの型 */
+export type ChartOption = echarts.ComposeOption<
+  | LineSeriesOption
+  | GridComponentOption
+  | TooltipComponentOption
+  | DataZoomComponentOption
+  | LegendComponentOption
+  | MarkLineComponentOption
+  | AriaComponentOption
+>;
+
+/** option の期間の操作（dataZoom）に、出している期間を添える */
+function withWindow(option: ChartOption, { start, end }: ChartWindow): ChartOption {
+  const zooms = option.dataZoom;
+  if (!Array.isArray(zooms)) return option;
+  return {
+    ...option,
+    dataZoom: zooms.map((zoom) => ({ ...zoom, startValue: start, endValue: end })),
+  };
+}
+
 /**
- * ECharts を div に描く。色の向き（mode）が変わったら作り直し、大きさは要素の大きさに合わせ続ける。
- * 期間の操作（dataZoom）は ECharts が描きながら進め、変わるたびに onWindowChange で知らせる。window は option を当てるとき
+ * ECharts を div に描く（口座の推移、温湿度の推移）。色の向き（mode）が変わったら作り直し、大きさは要素の大きさに合わせ続ける。
+ * 期間の操作（option の dataZoom。配列で書く）は ECharts が描きながら進め、変わるたびに onWindowChange で知らせる。window は option を当てるとき
  * （作り直し・系列や横軸が変わったとき）にだけ添える: 操作のたびに当て直すと系列を作り直すことになり、添えずに当てると
  * 期間が横軸に対する割合のまま残って、横軸が伸びたとき（古いほうを読み足したとき）にずれる。
  * 期間は操作の知らせの後に dataZoom から読む（知らせが持つのは割合で、その基準は横軸の min・max ではなくグラフの内部の範囲なので、

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { startOfDate, startOfDay, today } from '../../../shared/date.ts';
 import type { MoneyBalance } from '../../../shared/money.ts';
+import { type ChartWindow, needsEarlier } from '../../lib/chart-window.ts';
 import { usePatchSearch } from '../../lib/search.ts';
-import { type ChartWindow, defaultWindow, needsEarlier } from './balance-chart.ts';
+import { defaultWindow } from './balance-chart.ts';
 
 /**
  * 残高の推移のグラフの状態: 出している期間と、古いほうの読み足し。期間はここだけが持ち、グラフ・AppBar の期間の表示・

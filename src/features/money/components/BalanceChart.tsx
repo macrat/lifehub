@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import type { MoneyBalance } from '../../../../shared/money.ts';
+import type { ChartWindow } from '../../../lib/chart-window.ts';
 import { useColorMode } from '../../../lib/theme.ts';
-import { type ChartWindow, chartOption } from '../balance-chart.ts';
-import { useECharts } from '../use-echarts.ts';
+import { useECharts } from '../../../lib/ui/use-echarts.ts';
+import { chartOption } from '../balance-chart.ts';
 
 type Props = {
   balances: readonly MoneyBalance[];

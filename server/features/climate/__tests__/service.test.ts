@@ -4,6 +4,7 @@ import { clearTables } from '../../../lib/db/test-db.ts';
 import { NotFoundError } from '../../../lib/errors.ts';
 import {
   getLemonClimate,
+  getReadingPage,
   listClimate,
   listMeters,
   recordReadings,
@@ -190,5 +191,26 @@ describe('climate service', () => {
     ]);
     const [lemon] = lemonOnly(await listClimate(DEC_4, { withReadings: true }));
     expect(lemon?.readings?.map((r) => r.temperature)).toEqual([16.5, 19]);
+  });
+
+  it('1 台の推移を 14 日ずつ、古いほうへ続けて読める', async () => {
+    // 12/4 9:00 と、14 日より前（11/20 9:00）・それよりさらに前（11/1 9:00）
+    for (const at of ['2026-11-01T00:00:00Z', '2026-11-20T00:00:00Z', '2026-12-04T00:00:00Z']) {
+      serve({});
+      await recordReadings(CREDENTIALS, new Date(at));
+    }
+    const now = AT_10;
+    const first = await getReadingPage('METER_B', undefined, now);
+    // 明日（12/5）より前の 14 日: 11/21〜12/4
+    expect(first).toEqual({
+      items: [{ readAt: AT_9.toISOString(), temperature: 20, humidity: 50 }],
+      nextCursor: '2026-11-21',
+    });
+    const second = await getReadingPage('METER_B', first.nextCursor ?? undefined, now);
+    expect(second.items.map((r) => r.readAt)).toEqual(['2026-11-20T00:00:00.000Z']);
+    expect(second.nextCursor).toBe('2026-11-07');
+    const third = await getReadingPage('METER_B', second.nextCursor ?? undefined, now);
+    expect(third.items.map((r) => r.readAt)).toEqual(['2026-11-01T00:00:00.000Z']);
+    expect(third.nextCursor).toBeNull();
   });
 });
