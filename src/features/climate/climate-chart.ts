@@ -59,6 +59,7 @@ export type ChartInput = {
  * 上が気温、下が湿度の 2 つのグラフを、すき間なく縦に並べた 1 つのチャートの設定（期間は `useECharts` が添える）。
  * - 上のグラフは横軸の日付を出さず、下のグラフの横軸だけが日付を持つ（2 つが 1 本の時間軸でつながって見える）
  * - 期間の操作（dataZoom）は両方の横軸に効き、押した位置の縦線（axisPointer）も上下で同じ時刻に揃う
+ * - 値は記録のある時刻の点だけを並べるので、記録が抜けた区間（取り込みの失敗など）も前後の点を直線でつなぐ
  * - 世話の記録は記録した時刻に縦線を引き、両方のグラフに通す。上端（上のグラフの上）に項目のアイコンを並べる。
  *   線は押しても何も出さない（silent）
  * WHY 1 つのチャートに 2 つの grid（WHY NOT チャートを 2 つ並べて connect）: 期間の操作と押した位置の縦線を 1 つの設定で揃えられ、
@@ -88,7 +89,8 @@ export function chartOption({
       { left: AXIS_LABEL_WIDTH, right: 12, top: '50%', bottom: 28 },
     ],
     dataZoom: [
-      { type: 'inside', xAxisIndex: [0, 1], filterMode: 'filter', minValueSpan: MIN_SPAN },
+      // 期間の外の点も残す（filter で落とすと、端にかかった記録の抜けで線が端まで届かない）。縦軸は読んだ分の値すべての範囲になる
+      { type: 'inside', xAxisIndex: [0, 1], filterMode: 'none', minValueSpan: MIN_SPAN },
     ],
     axisPointer: { link: [{ xAxisIndex: 'all' }] },
     tooltip: {
