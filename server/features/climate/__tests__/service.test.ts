@@ -73,7 +73,7 @@ describe('climate service', () => {
     // 要求はトークンと署名を持つ
     const [first] = requests;
     expect(first?.headers.get('authorization')).toBe('test-token');
-    expect(first?.headers.get('sign')).toMatch(/^[A-Za-z0-9+/]+=*$/);
+    expect(first?.headers.get('sign')).toMatch(/^[A-Z0-9+/]+=*$/);
     expect(first?.headers.get('nonce')).toBeTruthy();
     expect(first?.headers.get('t')).toMatch(/^\d{13}$/);
 

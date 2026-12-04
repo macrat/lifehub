@@ -41,9 +41,8 @@ type Meter = { deviceId: string; name: string };
 type MeterStatus = { temperature: number; humidity: number };
 
 /**
- * 要求の見出し。署名は `token + t + nonce` をシークレットで HMAC-SHA256 にかけた base64。
- * WHY 大文字にしない: 公式の説明の文は「大文字にする」と書くが、同じ文書の JavaScript・Python のサンプルは
- * 大文字にしない。実際に呼んで確かめられているのは文よりコードのほうだと考え、サンプルに合わせる。
+ * 要求の見出し。署名は `token + t + nonce` をシークレットで HMAC-SHA256 にかけた base64 を大文字にしたもの
+ * （SwitchBot API の公式 README の手順どおり）。
  */
 async function headers({ token, secret }: SwitchBotCredentials): Promise<Record<string, string>> {
   const t = String(Date.now());
@@ -57,7 +56,12 @@ async function headers({ token, secret }: SwitchBotCredentials): Promise<Record<
     ['sign'],
   );
   const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(token + t + nonce));
-  return { Authorization: token, sign: Buffer.from(signature).toString('base64'), t, nonce };
+  return {
+    Authorization: token,
+    sign: Buffer.from(signature).toString('base64').toUpperCase(),
+    t,
+    nonce,
+  };
 }
 
 /** GET して応答の `body` を返す。HTTP の失敗も SwitchBot の失敗（`statusCode` が 100 以外）も投げる */
