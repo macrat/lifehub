@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { CareLog } from '../../../../shared/lemon.ts';
-import { chartOption, defaultWindow, roundWindow, tooltipText } from '../climate-chart.ts';
+import {
+  axisRanges,
+  chartOption,
+  defaultWindow,
+  roundWindow,
+  tooltipText,
+} from '../climate-chart.ts';
 
 const HOUR = 60 * 60 * 1000;
 const log = (doneAt: string, careTypes: CareLog['careTypes']): CareLog => ({
@@ -49,5 +55,33 @@ describe('温湿度の推移のグラフ', () => {
       [{ xAxis: new Date('2026-12-01T00:00:00Z').getTime(), name: 'mist fertilize' }],
       [{ xAxis: new Date('2026-12-01T00:00:00Z').getTime(), name: 'mist fertilize' }],
     ]);
+  });
+
+  it('縦軸は出している期間の値の最小と最大を、気温は 1℃・湿度は 5% の刻みに外へ丸める', () => {
+    const at = (iso: string, temperature: number, humidity: number) => ({
+      readAt: iso,
+      temperature,
+      humidity,
+    });
+    const readings = [
+      at('2026-11-01T00:00:00Z', -3, 90), // 期間の外
+      at('2026-12-01T00:00:00Z', 9.4, 44),
+      at('2026-12-02T00:00:00Z', 16.2, 51),
+    ];
+    const window = {
+      start: new Date('2026-11-30T00:00:00Z').getTime(),
+      end: new Date('2026-12-03T00:00:00Z').getTime(),
+    };
+    expect(axisRanges(readings, window)).toEqual({
+      yAxis: [
+        { min: 9, max: 17 },
+        { min: 40, max: 55 },
+      ],
+    });
+    // 期間に値が無ければ読んだ値すべての範囲
+    expect(axisRanges(readings, { start: 0, end: 1 }).yAxis[0]).toEqual({
+      min: 'dataMin',
+      max: 'dataMax',
+    });
   });
 });

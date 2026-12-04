@@ -58,6 +58,8 @@ function withWindow(option: ChartOption, { start, end }: ChartWindow): ChartOpti
  * 期間が横軸に対する割合のまま残って、横軸が伸びたとき（古いほうを読み足したとき）にずれる。
  * 期間は操作の知らせの後に dataZoom から読む（知らせが持つのは割合で、その基準は横軸の min・max ではなくグラフの内部の範囲なので、
  * 値に直せない）。
+ * overlay は期間に応じて変わる小さな設定（温湿度の推移の縦軸の範囲）で、option に重ねて当てる。系列を送り直さずに済むよう、
+ * option とは別に当てる（ECharts は当てた設定を前の設定に重ねるので、option を当て直しても overlay の値は残る）。
  * WHY NOT echarts-for-react: CommonJS だけで配られていて、Vite の本番の束ねでは default の読み込みが部品にならない。
  * 要るのは作る・合わせる・捨てるだけなので、ECharts の API を直に呼ぶ。
  */
@@ -66,6 +68,7 @@ export function useECharts(
   option: ChartOption,
   window: ChartWindow,
   onWindowChange: (window: ChartWindow) => void,
+  overlay?: ChartOption,
 ) {
   const ref = useRef<HTMLDivElement>(null);
   const [chart, setChart] = useState<echarts.ECharts | null>(null);
@@ -98,5 +101,8 @@ export function useECharts(
   useEffect(() => {
     chart?.setOption(withWindow(option, latest.current.window));
   }, [chart, option]);
+  useEffect(() => {
+    if (overlay) chart?.setOption(overlay);
+  }, [chart, overlay]);
   return ref;
 }

@@ -89,7 +89,7 @@ export function chartOption({
       { left: AXIS_LABEL_WIDTH, right: 12, top: '50%', bottom: 28 },
     ],
     dataZoom: [
-      // 期間の外の点も残す（filter で落とすと、端にかかった記録の抜けで線が端まで届かない）。縦軸は読んだ分の値すべての範囲になる
+      // 期間の外の点も残す（filter で落とすと、端にかかった記録の抜けで線が端まで届かない）。縦軸の範囲は `axisRanges` で合わせる
       { type: 'inside', xAxisIndex: [0, 1], filterMode: 'none', minValueSpan: MIN_SPAN },
     ],
     axisPointer: { link: [{ xAxisIndex: 'all' }] },
@@ -203,6 +203,42 @@ function richIcons(icons: Record<CareType, string>) {
       { width: ICON_SIZE, height: ICON_SIZE, backgroundColor: { image } },
     ]),
   );
+}
+
+/** 縦軸の範囲を丸める刻み（気温は 1℃、湿度は 5%） */
+const TEMPERATURE_STEP = 1;
+const HUMIDITY_STEP = 5;
+
+/**
+ * 縦軸の範囲を、出している期間の値に合わせる（`useECharts` の overlay。系列は送り直さない）。
+ * 期間の中の最小と最大を、刻みの倍数に外へ丸める。期間に値が無ければ読んだ値すべての範囲（ECharts の既定）。
+ * WHY 自分で求める（WHY NOT dataZoom の filter に任せる）: filter は期間の外の点を落とすので、端にかかった記録の抜けで
+ * 線が端まで届かなくなる（`chartOption` の dataZoom）。
+ */
+export function axisRanges(readings: readonly ClimateReading[], { start, end }: ChartWindow) {
+  const visible = readings.filter((r) => {
+    const time = new Date(r.readAt).getTime();
+    return time >= start && time <= end;
+  });
+  const range = (values: number[], step: number) =>
+    values.length === 0
+      ? { min: 'dataMin' as const, max: 'dataMax' as const }
+      : {
+          min: Math.floor(Math.min(...values) / step) * step,
+          max: Math.ceil(Math.max(...values) / step) * step,
+        };
+  return {
+    yAxis: [
+      range(
+        visible.map((r) => r.temperature),
+        TEMPERATURE_STEP,
+      ),
+      range(
+        visible.map((r) => r.humidity),
+        HUMIDITY_STEP,
+      ),
+    ],
+  } satisfies ChartOption;
 }
 
 /** 押した時刻と、そのときの気温・湿度（「12/3 04:00」「気温 9.4℃」「湿度 44%」） */

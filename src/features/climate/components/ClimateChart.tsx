@@ -9,7 +9,7 @@ import { useColorMode } from '../../../lib/theme.ts';
 import { useECharts } from '../../../lib/ui/use-echarts.ts';
 import { CARE_TYPE_ICONS } from '../../lemon/care-type-icons.tsx';
 import { iconImage } from '../care-icon-images.ts';
-import { chartOption } from '../climate-chart.ts';
+import { axisRanges, chartOption } from '../climate-chart.ts';
 
 type Props = {
   readings: readonly ClimateReading[];
@@ -25,6 +25,7 @@ type Props = {
 /**
  * 温湿度の推移のグラフ（ECharts）。上が気温、下が湿度で、世話の記録の縦線が両方を通る（設定は `climate-chart.ts`）。
  * - ドラッグで前後へ動かし、ピンチ・ホイールで期間を拡大縮小する（dataZoom の inside。`useECharts`）
+ * - 縦軸は出している期間の値に合わせる（`axisRanges`）
  * - グラフのどこかを押す・マウスを乗せると、点線の縦線と、その時刻の気温・湿度が出る
  * 世話の線の上端のアイコンは、項目のアイコンを見えない所に描いて画像にしたもの（`iconImage`）。
  * WHY NOT アイコンを HTML で線の上に重ねる: 期間を動かすたびに位置を測り直して描き直すことになる。
@@ -48,7 +49,8 @@ export function ClimateChart({ readings, careLogs, axis, window, onWindowChange 
     () => chartOption({ readings, careLogs, axis, mode, lineColor, icons }),
     [readings, careLogs, axis, mode, lineColor, icons],
   );
-  const ref = useECharts(mode, option, window, onWindowChange);
+  const ranges = useMemo(() => axisRanges(readings, window), [readings, window]);
+  const ref = useECharts(mode, option, window, onWindowChange, ranges);
   return (
     <>
       <Box ref={iconsRef} sx={{ display: 'none' }} aria-hidden>
