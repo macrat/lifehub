@@ -210,7 +210,9 @@ const HUMIDITY_STEP = 5;
 
 /**
  * 縦軸の範囲を、出している期間の値に合わせる（`useECharts` の overlay。系列は送り直さない）。
- * 期間の中の最小と最大を、刻みの倍数に外へ丸める。期間に値が無ければ読んだ値すべての範囲（ECharts の既定）。
+ * 期間の中の最小と最大から刻みの半分だけ外へ広げ、刻みの倍数に外へ丸める。期間に値が無ければ読んだ値すべての範囲（ECharts の既定）。
+ * WHY 半分広げる: 丸めるだけだと、値がちょうど刻みの上にあるときに線がグラフの上端・下端に接する。半分広げれば、上下に
+ * いつも刻みの半分以上の余白ができる（WHY NOT 1 刻み広げる: 余白が刻みの 1〜2 倍になり、線の振れが小さく見える）。
  * WHY 自分で求める（WHY NOT dataZoom の filter に任せる）: filter は期間の外の点を落とすので、端にかかった記録の抜けで
  * 線が端まで届かなくなる（`chartOption` の dataZoom）。
  */
@@ -223,8 +225,8 @@ export function axisRanges(readings: readonly ClimateReading[], { start, end }: 
     values.length === 0
       ? { min: 'dataMin' as const, max: 'dataMax' as const }
       : {
-          min: Math.floor(Math.min(...values) / step) * step,
-          max: Math.ceil(Math.max(...values) / step) * step,
+          min: Math.floor((Math.min(...values) - step / 2) / step) * step,
+          max: Math.ceil((Math.max(...values) + step / 2) / step) * step,
         };
   return {
     yAxis: [

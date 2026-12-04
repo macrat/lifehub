@@ -57,7 +57,7 @@ describe('温湿度の推移のグラフ', () => {
     ]);
   });
 
-  it('縦軸は出している期間の値の最小と最大を、気温は 1℃・湿度は 5% の刻みに外へ丸める', () => {
+  it('縦軸は出している期間の値の最小と最大を、刻みの半分の余白を足して、気温は 1℃・湿度は 5% の刻みに外へ丸める', () => {
     const at = (iso: string, temperature: number, humidity: number) => ({
       readAt: iso,
       temperature,
@@ -73,6 +73,15 @@ describe('温湿度の推移のグラフ', () => {
       end: new Date('2026-12-03T00:00:00Z').getTime(),
     };
     expect(axisRanges(readings, window)).toEqual({
+      yAxis: [
+        { min: 8, max: 17 },
+        { min: 40, max: 55 },
+      ],
+    });
+    // 値がちょうど刻みの上でも、線が上端・下端に接しないよう 1 刻み外へ広がる
+    expect(
+      axisRanges([at('2026-12-01T00:00:00Z', 10, 45), at('2026-12-02T00:00:00Z', 16, 50)], window),
+    ).toEqual({
       yAxis: [
         { min: 9, max: 17 },
         { min: 40, max: 55 },
