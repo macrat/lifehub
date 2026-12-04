@@ -8,7 +8,7 @@ import {
 } from './calendar-mobile.ts';
 import { detailAction } from './detail.ts';
 import { expect, test } from './test.ts';
-import { settledBox, touchDrag } from './touch.ts';
+import { settledBox, touchDrag, waitForMotionEnd } from './touch.ts';
 import { changeView } from './view.ts';
 
 /** スマホのクイック入力のシート: 段の移動・覆った分の余白・表示を切り替えても残る下書き */
@@ -43,7 +43,7 @@ test('クイック入力のシートは上下のドラッグで 3 段に止ま�
   };
   /** 段の移動はアニメーションするので、動き終えてから測る */
   const settledAt = async (expected: 'peek' | 'full') => {
-    await expect.poll(() => sheet.evaluate((el) => el.getAnimations().length)).toBe(0);
+    await waitForMotionEnd(sheet);
     const top = await sheetTop();
     if (expected === 'peek') expect(top).toBeGreaterThan(300);
     else expect(top).toBeLessThan(10);

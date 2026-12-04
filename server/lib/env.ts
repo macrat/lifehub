@@ -58,6 +58,9 @@ const envObject = z.object({
   MONEYFORWARD_GROUP: z.string().min(1).optional(),
   /** 取り込む口座（`moneyAccountsSchema`） */
   MONEYFORWARD_ACCOUNTS: moneyAccountsSchema.optional(),
+  /** SwitchBot のトークンとシークレット。温湿度計の記録（server/features/climate/）が API を呼ぶのに使う */
+  SWITCHBOT_TOKEN: z.string().min(1).optional(),
+  SWITCHBOT_SECRET: z.string().min(1).optional(),
   /** Sentry への送り先（server/lib/sentry.ts）。無ければ送らない（ローカル・テスト・Preview）。 */
   SENTRY_DSN: z.url().optional(),
   // ここから下は Vercel のシステム環境変数。Vercel プロジェクトの「システム環境変数の公開」
@@ -80,7 +83,8 @@ export type MoneyForwardAccount = z.infer<typeof moneyAccountsSchema>[number];
 /**
  * 本番で必ず要る変数。1 つでも欠けていれば起動しない。
  * 欠けたままでも通知の予約（`server/features/notifications/publisher.ts`）と送信（`server/features/push/service.ts`）、
- * Sentry への送信（`server/lib/sentry.ts`）、口座の取り込み（`server/features/money/service.ts`）は何もせずに正常終了してしまい、画面にもログにも異常が出ないので、
+ * Sentry への送信（`server/lib/sentry.ts`）、口座の取り込み（`server/features/money/service.ts`）、
+ * 温湿度計の記録（`server/features/climate/service.ts`）は何もせずに正常終了してしまい、画面にもログにも異常が出ないので、
  * 起動時に落とすしかない。
  * Preview には本番の秘密情報を渡さない（`infra/vercel.tf`）ので対象は production だけ。
  */
@@ -97,6 +101,8 @@ const PRODUCTION_REQUIRED = [
   'MONEYFORWARD_EMAIL',
   'MONEYFORWARD_PASSWORD',
   'MONEYFORWARD_ACCOUNTS',
+  'SWITCHBOT_TOKEN',
+  'SWITCHBOT_SECRET',
 ] as const satisfies readonly (keyof Env)[];
 
 const envSchema = envObject.superRefine((value, ctx) => {

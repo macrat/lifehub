@@ -1,6 +1,7 @@
 import { Hono, type MiddlewareHandler } from 'hono';
 import { bearerAuth } from 'hono/bearer-auth';
 import { HTTPException } from 'hono/http-exception';
+import { refreshClimate } from './features/climate/service.ts';
 import { refreshHolidays } from './features/holidays/service.ts';
 import { recordScheduledExpenses, syncMoneyForward } from './features/money/service.ts';
 import { enqueueTomorrow } from './features/notifications/service.ts';
@@ -36,4 +37,6 @@ export const cronRoutes = new Hono()
   // 日次（朝の天気の取り直しと同じ時）: 昨日の最高・最低気温を観測値で上書きする（docs/features/weather.md の「取得と保存」）
   .get('/weather/observed', async (c) => c.json({ row: (await recordObservedTemps()) ?? null }))
   // 日次（朝）: Money Forward から口座の値と入出金を取り込む（docs/features/money.md の「取り込み」）
-  .get('/money', async (c) => c.json(await syncMoneyForward()));
+  .get('/money', async (c) => c.json(await syncMoneyForward()))
+  // 毎時: 家の温湿度計の値を SwitchBot から記録する（docs/features/climate.md の「取得と保存」）
+  .get('/climate', async (c) => c.json(await refreshClimate()));

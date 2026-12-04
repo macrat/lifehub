@@ -7,7 +7,6 @@ import {
   defaultWindow,
   formatAxisYen,
   formatWindow,
-  needsEarlier,
   toSeries,
 } from '../balance-chart.ts';
 
@@ -68,13 +67,6 @@ describe('残高の推移のグラフ', () => {
     expect(axisRange(-1_000_000, -10_000)).toEqual({ min: -1_100_000, max: 0 });
     // 値が 1 つだけでも幅を持たせる
     expect(axisRange(500_000, 500_000)).toEqual({ min: 450_000, max: 550_000 });
-  });
-
-  it('出している期間の始まりより、期間の長さの半分手前まで読んでいなければ古いほうを読み足す', () => {
-    const window = { start: at('2026-07-06'), end: at('2026-10-06') };
-    expect(needsEarlier(window, at('2026-07-07'))).toBe(true);
-    expect(needsEarlier(window, at('2026-05-01'))).toBe(false);
-    expect(needsEarlier(window, undefined)).toBe(true);
   });
 
   it('縦軸の目盛りは 1 万円以上を万で数える', () => {

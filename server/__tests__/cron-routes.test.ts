@@ -7,6 +7,7 @@ describe('Vercel Cron の入口', () => {
       '/api/cron/notifications',
       '/api/cron/holidays',
       '/api/cron/weather',
+      '/api/cron/climate',
       '/api/cron/unknown',
     ]) {
       expect((await app.request(path)).status).toBe(401);

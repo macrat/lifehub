@@ -1,6 +1,11 @@
 import Box from '@mui/material/Box';
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import type { CareType } from '../../../shared/validation/lemon.ts';
+import {
+  LemonClimateTiles,
+  LemonClimateTilesSkeleton,
+} from '../../features/climate/components/LemonClimateTiles.tsx';
+import { lemonClimateQueryOptions } from '../../features/climate/queries.ts';
 import { CareLogDetailSheet } from '../../features/lemon/components/CareLogDetailSheet.tsx';
 import { CareLogFilterForm } from '../../features/lemon/components/CareLogFilterForm.tsx';
 import { CareLogForm } from '../../features/lemon/components/CareLogForm.tsx';
@@ -35,7 +40,9 @@ export const Route = createFileRoute('/_authenticated/lemon')({
 /**
  * レモンの木の世話。項目ごとの状況と記録の履歴。
  * 履歴は上が新しく下が古い無限スクロールで、最初に出す位置は `HistoryList` が決め、下へ進むと古いほうのページを読む。
- * 絞り込みのフォームと状況のタイルは一覧の上に貼り付けて、どこまでスクロールしても隠れない。
+ * 状況のタイルの下に、レモンの木のそばの温湿度計の直近 24 時間の気温・湿度の最低〜最高を 2 タイルで出す（押すと温湿度の推移）。
+ * 絞り込みのフォームとタイルは一覧の上に貼り付け、お金の画面と同じく下へスクロールすると隠れ、少し戻すと出てくる
+ * （絞り込みのフォームを開いている間は隠さない）。
  * 履歴の行を単押しすると詳細、長押しするとその詳細が編集で開く（アプリ全体の「単押しは閲覧、長押しは編集」）。
  * 削除は詳細の三点リーダーの中。
  * AppBar の検索窓はメモで（絞り込みはサーバーが掛ける）、その右の絞り込みボタンで開くフォームは項目と実施日の範囲で履歴を絞り込む
@@ -44,12 +51,16 @@ export const Route = createFileRoute('/_authenticated/lemon')({
 function LemonPage() {
   const search = Route.useSearch();
   const filter = useFilterSearch(search, LEMON_FILTER_CONDITIONS);
-  // この画面が読むもの: 項目ごとの状況と、絞り込んだ記録
-  const [statusQuery] = useScreenQueries([lemonStatusQueryOptions]);
+  // この画面が読むもの: 項目ごとの状況、木のそばの気温・湿度、絞り込んだ記録
+  const [statusQuery, climateQuery] = useScreenQueries([
+    lemonStatusQueryOptions,
+    lemonClimateQueryOptions,
+  ]);
   const history = useScreenHistory(careLogHistory, filter.listFilter);
   // 追加のフォームと、最初から選んでおく項目（状況のタイルから開くとその項目）
   const adding = useOpenWith<CareType[]>();
   const selection = useRecordSelection<CareLog>();
+  const navigate = useNavigate();
 
   const openAdd = () => adding.open(DEFAULT_CARE_TYPES);
   useAddShortcut(search.add, openAdd);
@@ -69,15 +80,24 @@ function LemonPage() {
               filters={filter.filters}
               onChange={filter.setFilters}
             />
-            <Box sx={{ px: 2, py: 1.5 }}>
+            <Box sx={{ px: 2, py: 1.5, display: 'grid', gap: 1 }}>
               <QueryView query={statusQuery} skeleton={<CareStatusGridSkeleton />}>
                 {(statuses) => (
                   <CareStatusGrid statuses={statuses} onSelect={(s) => adding.open([s.careType])} />
                 )}
               </QueryView>
+              <QueryView query={climateQuery} skeleton={<LemonClimateTilesSkeleton />}>
+                {(climate) => (
+                  <LemonClimateTiles
+                    climate={climate}
+                    onOpen={() => navigate({ to: '/lemon/climate' })}
+                  />
+                )}
+              </QueryView>
             </Box>
           </>
         }
+        headerScrollsAway={!filter.panelOpen}
         emptyMessage={filter.emptyMessage('記録')}
         onSelect={selection.open}
       />

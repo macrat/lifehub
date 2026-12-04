@@ -21,7 +21,9 @@ import { Route as AuthenticatedWeatherRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedAdminExpenseSchedulesRouteImport } from './routes/_authenticated/admin.expense-schedules'
 import { Route as AuthenticatedAdminMoneyRulesRouteImport } from './routes/_authenticated/admin.money-rules'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
+import { Route as AuthenticatedLemonClimateRouteImport } from './routes/_authenticated/lemon_.climate'
 import { Route as AuthenticatedMoneyBalancesRouteImport } from './routes/_authenticated/money_.balances'
+import { Route as AuthenticatedLemonClimateSensorRouteImport } from './routes/_authenticated/lemon_.climate_.sensor'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -84,10 +86,22 @@ const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
   path: '/admin/users',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedLemonClimateRoute =
+  AuthenticatedLemonClimateRouteImport.update({
+    id: '/lemon_/climate',
+    path: '/lemon/climate',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedMoneyBalancesRoute =
   AuthenticatedMoneyBalancesRouteImport.update({
     id: '/money_/balances',
     path: '/money/balances',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedLemonClimateSensorRoute =
+  AuthenticatedLemonClimateSensorRouteImport.update({
+    id: '/lemon_/climate_/sensor',
+    path: '/lemon/climate/sensor',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 
@@ -103,7 +117,9 @@ export interface FileRoutesByFullPath {
   '/admin/expense-schedules': typeof AuthenticatedAdminExpenseSchedulesRoute
   '/admin/money-rules': typeof AuthenticatedAdminMoneyRulesRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/lemon/climate': typeof AuthenticatedLemonClimateRoute
   '/money/balances': typeof AuthenticatedMoneyBalancesRoute
+  '/lemon/climate/sensor': typeof AuthenticatedLemonClimateSensorRoute
 }
 export interface FileRoutesByTo {
   '/consent': typeof ConsentRoute
@@ -117,7 +133,9 @@ export interface FileRoutesByTo {
   '/admin/expense-schedules': typeof AuthenticatedAdminExpenseSchedulesRoute
   '/admin/money-rules': typeof AuthenticatedAdminMoneyRulesRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/lemon/climate': typeof AuthenticatedLemonClimateRoute
   '/money/balances': typeof AuthenticatedMoneyBalancesRoute
+  '/lemon/climate/sensor': typeof AuthenticatedLemonClimateSensorRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -133,7 +151,9 @@ export interface FileRoutesById {
   '/_authenticated/admin/expense-schedules': typeof AuthenticatedAdminExpenseSchedulesRoute
   '/_authenticated/admin/money-rules': typeof AuthenticatedAdminMoneyRulesRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/_authenticated/lemon_/climate': typeof AuthenticatedLemonClimateRoute
   '/_authenticated/money_/balances': typeof AuthenticatedMoneyBalancesRoute
+  '/_authenticated/lemon_/climate_/sensor': typeof AuthenticatedLemonClimateSensorRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -149,7 +169,9 @@ export interface FileRouteTypes {
     | '/admin/expense-schedules'
     | '/admin/money-rules'
     | '/admin/users'
+    | '/lemon/climate'
     | '/money/balances'
+    | '/lemon/climate/sensor'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/consent'
@@ -163,7 +185,9 @@ export interface FileRouteTypes {
     | '/admin/expense-schedules'
     | '/admin/money-rules'
     | '/admin/users'
+    | '/lemon/climate'
     | '/money/balances'
+    | '/lemon/climate/sensor'
   id:
     | '__root__'
     | '/_authenticated'
@@ -178,7 +202,9 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/expense-schedules'
     | '/_authenticated/admin/money-rules'
     | '/_authenticated/admin/users'
+    | '/_authenticated/lemon_/climate'
     | '/_authenticated/money_/balances'
+    | '/_authenticated/lemon_/climate_/sensor'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -273,11 +299,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminUsersRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/lemon_/climate': {
+      id: '/_authenticated/lemon_/climate'
+      path: '/lemon/climate'
+      fullPath: '/lemon/climate'
+      preLoaderRoute: typeof AuthenticatedLemonClimateRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/money_/balances': {
       id: '/_authenticated/money_/balances'
       path: '/money/balances'
       fullPath: '/money/balances'
       preLoaderRoute: typeof AuthenticatedMoneyBalancesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/lemon_/climate_/sensor': {
+      id: '/_authenticated/lemon_/climate_/sensor'
+      path: '/lemon/climate/sensor'
+      fullPath: '/lemon/climate/sensor'
+      preLoaderRoute: typeof AuthenticatedLemonClimateSensorRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
   }
@@ -293,7 +333,9 @@ interface AuthenticatedRouteChildren {
   AuthenticatedAdminExpenseSchedulesRoute: typeof AuthenticatedAdminExpenseSchedulesRoute
   AuthenticatedAdminMoneyRulesRoute: typeof AuthenticatedAdminMoneyRulesRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
+  AuthenticatedLemonClimateRoute: typeof AuthenticatedLemonClimateRoute
   AuthenticatedMoneyBalancesRoute: typeof AuthenticatedMoneyBalancesRoute
+  AuthenticatedLemonClimateSensorRoute: typeof AuthenticatedLemonClimateSensorRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -307,7 +349,9 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
     AuthenticatedAdminExpenseSchedulesRoute,
   AuthenticatedAdminMoneyRulesRoute: AuthenticatedAdminMoneyRulesRoute,
   AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
+  AuthenticatedLemonClimateRoute: AuthenticatedLemonClimateRoute,
   AuthenticatedMoneyBalancesRoute: AuthenticatedMoneyBalancesRoute,
+  AuthenticatedLemonClimateSensorRoute: AuthenticatedLemonClimateSensorRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

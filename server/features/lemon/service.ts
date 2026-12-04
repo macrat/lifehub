@@ -11,6 +11,7 @@ import { type Actor, actorColumns } from '../../lib/actor.ts';
 import { NotFoundError } from '../../lib/errors.ts';
 import { applyPatch, checkRules } from '../../lib/patch.ts';
 import { recordTimelineSource } from '../../lib/timeline-source.ts';
+import { recordLemonReading } from '../climate/service.ts';
 import { publishChanged } from '../mcp-events/service.ts';
 import * as repository from './repository.ts';
 import type { LemonCareLogRow } from './schema.ts';
@@ -38,10 +39,16 @@ export async function getStatus(now: Date = new Date()): Promise<CareStatus[]> {
   );
 }
 
+/** 記録の日時を「今」とみなす幅（世話の直後に温湿度を読むか。`logCare`） */
+const NOW_TOLERANCE_MS = 5 * 60 * 1000;
+
 /**
  * id はクライアントが決めて送ってくる（`createCareLogRequestSchema`）。省略された呼び出し（MCP）はここで採番する。
  * 組み合わせの規則はここでも掛ける（`checkRules`）。API は入力のスキーマで確かめ済みだが、MCP は LLM の入力から
  * 組み立てた値を渡すので、どの経路の書き込みも規則を通るよう、書き込む所で確かめる（部分更新の `applyPatch` と同じ）。
+ * 記録の日時が今（前後 5 分）なら、保存した後でレモンの木のそばの温湿度計の今の値も記録する（`recordLemonReading`。
+ * 読めなくても記録の保存は成功のまま）。過去の日時で付けた記録では読まない（今の値はその時の環境ではない）。
+ * 応答の前に読み終える。WHY NOT 応答の後に回す: Vercel Function は応答を返すと止まりうる。待つのは SwitchBot への 1 回の要求だけ。
  */
 export async function logCare(
   input: CareLogInput,
@@ -56,6 +63,10 @@ export async function logCare(
     }),
   );
   publishChanged({ type: 'lemon', record: log }, 'added', source);
+  const now = new Date();
+  if (Math.abs(new Date(log.doneAt).getTime() - now.getTime()) <= NOW_TOLERANCE_MS) {
+    await recordLemonReading(now);
+  }
   return log;
 }
 

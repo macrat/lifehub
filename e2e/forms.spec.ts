@@ -1,7 +1,7 @@
 import { devices } from '@playwright/test';
 import { stall } from './network.ts';
 import { expect, test } from './test.ts';
-import { touchDrag } from './touch.ts';
+import { touchDrag, waitForMotionEnd } from './touch.ts';
 
 test.use({ ...devices['Pixel 7'] });
 
@@ -18,7 +18,7 @@ test('スマホでは項目の少ないフォームが画面の下のシート�
   if (!viewport) throw new Error('画面の大きさが分からない');
   const sheet = page.locator('[data-sheet]');
   await expect(sheet).toBeVisible();
-  await expect.poll(() => sheet.evaluate((el) => el.getAnimations().length)).toBe(0);
+  await waitForMotionEnd(sheet);
   const box = await sheet.boundingBox();
   if (!box) throw new Error('シートが見つからない');
   expect(box.x).toBe(0);

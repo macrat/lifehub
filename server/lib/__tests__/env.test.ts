@@ -23,6 +23,8 @@ const production = {
   MONEYFORWARD_EMAIL: 'mf@example.com',
   MONEYFORWARD_PASSWORD: 'mf-password',
   MONEYFORWARD_ACCOUNTS: 'bank:テスト銀行',
+  SWITCHBOT_TOKEN: 'switchbot-token',
+  SWITCHBOT_SECRET: 'switchbot-secret',
 };
 
 describe('環境変数', () => {

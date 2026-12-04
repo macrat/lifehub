@@ -6,7 +6,8 @@ import { AppBarContent } from './app-bar-slot.tsx';
 import { useGoBack } from './use-go-back.ts';
 
 /**
- * 下部ナビに置かず、ほかの画面から開く画面（天気、口座の推移、設定から開く管理の画面）の AppBar: 左に戻るボタン、その右に画面の名前。
+ * 下部ナビに置かず、ほかの画面から開く画面（天気、口座・温湿度の推移、設定から開く管理の画面）の AppBar: 左に戻るボタン、その右に画面の名前。
+ * 名前は文字のほか、押せる部品でもよい（温湿度の推移の、温湿度計を切り替えるメニュー）。
  * 画面の操作（children）は右端に並べる。fallback はアプリの中から来たのでなければ戻る先（`useGoBack`）
  */
 export function SubPageBar({
@@ -14,7 +15,7 @@ export function SubPageBar({
   fallback,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   fallback?: string;
   children?: ReactNode;
 }) {

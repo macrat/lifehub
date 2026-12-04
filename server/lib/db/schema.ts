@@ -5,6 +5,7 @@
 
 export * from '../../features/api-keys/schema.ts';
 export * from '../../features/calendar-feeds/schema.ts';
+export * from '../../features/climate/schema.ts';
 export * from '../../features/events/schema.ts';
 export * from '../../features/holidays/schema.ts';
 export * from '../../features/lemon/schema.ts';

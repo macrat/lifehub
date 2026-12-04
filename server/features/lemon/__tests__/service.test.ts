@@ -1,10 +1,12 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { jst } from '../../../../shared/__tests__/jst.ts';
 import { addDays } from '../../../../shared/date.ts';
 import { newId } from '../../../../shared/id.ts';
 import { dateStringSchema } from '../../../../shared/validation/common.ts';
 import { type CareLogListQuery, careLogSchema } from '../../../../shared/validation/lemon.ts';
 import { clearTables, createTestUser } from '../../../lib/db/test-db.ts';
+import { env } from '../../../lib/env.ts';
+import * as climate from '../../climate/repository.ts';
 import { getStatus, listLogs, logCare, updateLog } from '../service.ts';
 
 describe('lemon service', () => {
@@ -169,6 +171,72 @@ describe('lemon service', () => {
       ]);
       expect(await doneAts({ q: '100%' })).toHaveLength(1);
       expect(await doneAts({ q: '新芽' })).toEqual([jst('2026-09-03T00:00:00').toISOString()]);
+    });
+  });
+
+  describe('世話の直後の温湿度', () => {
+    /** SwitchBot の状態の応答（null なら失敗を返す）。読んだ温湿度計を残す */
+    function serveStatus(status: { temperature: number; humidity: number } | null) {
+      const asked: string[] = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: string) => {
+          asked.push(new URL(input).pathname);
+          return status
+            ? Response.json({ statusCode: 100, message: 'success', body: status })
+            : Response.json({ statusCode: 190, message: 'not synced', body: {} });
+        }),
+      );
+      return asked;
+    }
+    const readings = async () =>
+      (await climate.findMetersWithLatest()).map((m) => [m.name, m.latest?.temperature ?? null]);
+
+    // 世話の直後に温湿度計を読む（`logCare`）のはトークンがあるときだけなので、この間だけあることにする
+    // （テストのモジュールは使い回すので、vi.mock ではなく値を差し替えて戻す）
+    const saved = { token: env.SWITCHBOT_TOKEN, secret: env.SWITCHBOT_SECRET };
+    beforeEach(async () => {
+      Object.assign(env, { SWITCHBOT_TOKEN: 'test-token', SWITCHBOT_SECRET: 'test-secret' });
+      await climate.upsertMeters([
+        { deviceId: 'METER_B', name: '温湿度計B' },
+        { deviceId: 'METER_A', name: '温湿度計A' },
+      ]);
+      await climate.setNearLemon('METER_B');
+    });
+    afterEach(() => {
+      Object.assign(env, { SWITCHBOT_TOKEN: saved.token, SWITCHBOT_SECRET: saved.secret });
+      vi.unstubAllGlobals();
+    });
+
+    it('今の日時の記録なら、保存した後でレモンのタブの 1 台だけを読んで記録する', async () => {
+      const asked = serveStatus({ temperature: 18.5, humidity: 40 });
+      const doneAt = new Date(Date.now() - 4 * 60 * 1000);
+      await logCare({ careTypes: ['water'], doneAt, note: null }, { userId });
+      expect(asked).toEqual(['/v1.1/devices/METER_B/status']);
+      expect(await readings()).toEqual([
+        ['温湿度計A', null],
+        ['温湿度計B', 18.5],
+      ]);
+    });
+
+    it('5 分より前の日時で付けた記録では読まない', async () => {
+      const asked = serveStatus({ temperature: 18.5, humidity: 40 });
+      const doneAt = new Date(Date.now() - 6 * 60 * 1000);
+      await logCare({ careTypes: ['water'], doneAt, note: null }, { userId });
+      expect(asked).toEqual([]);
+    });
+
+    it('読めなくても記録の保存は成功のまま、温湿度は書かない', async () => {
+      serveStatus(null);
+      const log = await logCare(
+        { careTypes: ['mist'], doneAt: new Date(), note: null },
+        { userId },
+      );
+      expect((await listLogs({})).items.map((l) => l.id)).toEqual([log.id]);
+      expect(await readings()).toEqual([
+        ['温湿度計A', null],
+        ['温湿度計B', null],
+      ]);
     });
   });
 });

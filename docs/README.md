@@ -30,6 +30,7 @@
 | [lemon.md](features/lemon.md) | `lemon`（レモンの世話） |
 | [memos.md](features/memos.md) | `memos`（メモ） |
 | [weather.md](features/weather.md) | `weather`（天気） |
+| [climate.md](features/climate.md) | `climate`（家の温湿度） |
 | [holidays.md](features/holidays.md) | `holidays`（祝日） |
 | [notifications.md](features/notifications.md) | `notifications`（通知の予約と配信）、`push`（購読と送信） |
 | [users.md](features/users.md) | `users`（ユーザー・認証） |

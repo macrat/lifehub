@@ -106,3 +106,27 @@ export function touchPinch(page: Page, center: { x: number; y: number }, from: n
     ];
   });
 }
+
+/**
+ * その要素の動き（CSS の transition・アニメーション）が終わるまで待つ。
+ * 動きの有無は数フレーム待ってから見る。WHY: シートは指を離してから 1 フレーム離した位置に留まり、その次の描画で段へ
+ * 滑り始める（`use-sheet-drag.ts` の released）。離した直後に見ると、まだ始まっていない動きを「終わった」と読んで、
+ * 動く前の位置を測ってしまう。
+ */
+export async function waitForMotionEnd(locator: Locator) {
+  await expect
+    .poll(() =>
+      locator.evaluate(
+        (el) =>
+          new Promise<number>((resolve) => {
+            let frames = 3;
+            const next = () => {
+              if (--frames > 0) requestAnimationFrame(next);
+              else resolve(el.getAnimations().length);
+            };
+            requestAnimationFrame(next);
+          }),
+      ),
+    )
+    .toBe(0);
+}

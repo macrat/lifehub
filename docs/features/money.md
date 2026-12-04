@@ -23,7 +23,7 @@
   - 縦軸は、出している期間の値（積み上げた値）の最小と最大から、値の幅の 1 割ずつ外へ広げてきりのよい値に丸めた範囲。値がすべて 0 以上なら下端は 0 を下回らず、すべて 0 以下（カードだけ）なら上端は 0 を上回らない（`src/features/money/balance-chart.ts` の `axisRange`）。目盛りは 1 万円以上を万で数える。
   - グラフのどこかを押す・マウスを乗せると、その日の日付と口座ごとの金額（2 つ以上なら合計も）が出る。
   - 記録の無い日（取り込めなかった日）は、その口座の前の日の値のままとして描く（積み上げは同じ日の値を足すので、日を揃える。`toSeries`）。口座の色は口座の並びで決まり、選び直しても変わらない。
-  - 描画は ECharts（`echarts`。この画面のチャンクにだけ入る）。WHY ECharts: ピンチでの拡大縮小・ドラッグでの移動・押した位置の値の表示・積み上げの塗りつぶしをどれも設定だけで持ち、使う部品だけを読み込める。WHY NOT MUI X Charts: 拡大縮小が有料版の機能。
+  - 描画は ECharts（`echarts`。グラフのある画面のチャンクにだけ入る）。WHY ECharts: ピンチでの拡大縮小・ドラッグでの移動・押した位置の値の表示・積み上げの塗りつぶしをどれも設定だけで持ち、使う部品だけを読み込める。WHY NOT MUI X Charts: 拡大縮小が有料版の機能。
 - 詳細な検索（`src/features/money/components/MoneyFilterForm.tsx`）: 金額の範囲（`min` / `max`）、日付の範囲（`since` / `until`）、To（`to`）、From（`from`）。どちらも `shared` は共有。フォームの振る舞い（入力するたびに絞り込む、範囲の端、URL、バッジ）は [ui.md](../ui.md#appbar-と検索)。判定はサーバー（`server/features/money/repository.ts` の `findPage`）で、立替にも入出金にも同じ条件で掛ける: 金額は額の大きさ（出金も入金も絶対値）、To・From は当事者の列。当事者を持たない記録（ただの支出の入出金）は、To・From のどちらかで絞り込んでいれば出さない（共有の絞り込みにも入れない）。
 - 立替の詳細（`src/features/money/components/ExpenseDetailSheet.tsx`）: 金額・日付・To／From を表示し（To・From はそのユーザーの色で塗る）、鉛筆で同じ入れ物の中が入力欄に変わる（行を長押しで開いたときは最初から入力欄。`initialEditing`）。削除は三点リーダーの中。状態と操作は `use-expense-detail.ts`。
 - 取り込んだ入出金の詳細（`src/features/money/components/ImportedRecordSheet.tsx`）: 金額・日付・金融機関。読むだけなので鉛筆も三点リーダーも出さない。入れ物は `RecordSheet`。

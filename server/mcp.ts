@@ -3,6 +3,7 @@ import { createResourceServerChallenge } from '@better-auth/oauth-provider';
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
 import { APIError } from 'better-auth/api';
 import { Hono } from 'hono';
+import { registerClimateTools } from './features/climate/mcp.ts';
 import { registerEventTools } from './features/events/mcp.ts';
 import { registerLemonTools } from './features/lemon/mcp.ts';
 import { isAuthorized } from './features/mcp-clients/service.ts';
@@ -25,6 +26,7 @@ const registrars: McpRegistrar[] = [
   registerLemonTools,
   registerMemoTools,
   registerWeatherTools,
+  registerClimateTools,
   registerEventSubscriptions,
 ];
 

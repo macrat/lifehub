@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { addDays, today } from '../../shared/date.ts';
 import { newId } from '../../shared/id.ts';
+import { climateMeters, climateReadings } from '../features/climate/schema.ts';
 import { grantConsent } from '../features/mcp-clients/__tests__/fixtures.ts';
 import { moneyRecords } from '../features/money/schema.ts';
 import { db } from '../lib/db/client.ts';
@@ -32,6 +33,7 @@ describe('MCP server', () => {
         'add_memo',
         'update_memo',
         'get_weather',
+        'get_temperature_humidity',
       ].sort(),
     );
     for (const tool of tools) {
@@ -39,7 +41,9 @@ describe('MCP server', () => {
       // 入力の最上位はオブジェクト（anyOf にしない）
       expect(tool.inputSchema.type, tool.name).toBe('object');
       expect(tool.annotations?.readOnlyHint, tool.name).toBe(
-        ['get_overview', 'read_timeline', 'get_weather'].includes(tool.name),
+        ['get_overview', 'read_timeline', 'get_weather', 'get_temperature_humidity'].includes(
+          tool.name,
+        ),
       );
     }
     expect(tools.find((t) => t.name === 'delete_entry')?.annotations?.destructiveHint).toBe(true);
@@ -206,5 +210,40 @@ describe('MCP server', () => {
     expect(await fail(client, 'get_weather', { from: '2030-01-01', to: '2030-03-01' })).toContain(
       '31',
     );
+  });
+
+  it('get_temperature_humidity は温湿度計ごとに日ごとの最低・最高を返し、レモンの木のそばの 1 台に印を付ける', async () => {
+    await db.insert(climateMeters).values([
+      { deviceId: 'METER_B', name: '温湿度計B', nearLemon: true },
+      { deviceId: 'METER_A', name: '温湿度計A' },
+    ]);
+    const at = (hour: number) =>
+      new Date(`${today()}T${String(hour).padStart(2, '0')}:00:00+09:00`);
+    await db.insert(climateReadings).values([
+      { deviceId: 'METER_B', readAt: at(6), temperature: 15.300000001, humidity: 30 },
+      { deviceId: 'METER_B', readAt: at(14), temperature: 19.2, humidity: 42 },
+    ]);
+    const client = await connect(userId);
+    const result = await call<{ meters: unknown[] }>(client, 'get_temperature_humidity', {
+      readings: true,
+    });
+    expect(result.meters).toEqual([
+      {
+        name: '温湿度計B',
+        nearLemonTree: true,
+        daily: [{ date: today(), tempMin: 15.3, tempMax: 19.2, humidityMin: 30, humidityMax: 42 }],
+        readings: [
+          { at: `${today()}T06:00+09:00`, temp: 15.3, humidity: 30 },
+          { at: `${today()}T14:00+09:00`, temp: 19.2, humidity: 42 },
+        ],
+      },
+    ]);
+    expect(
+      await fail(client, 'get_temperature_humidity', {
+        from: addDays(today(), -7),
+        to: today(),
+        readings: true,
+      }),
+    ).toContain('7 日');
   });
 });
