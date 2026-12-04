@@ -3,7 +3,7 @@ import { myId } from './auth.ts';
 import { detailAction } from './detail.ts';
 import { addRecord, careLogHistory, deleteRecord, expenseHistory } from './history.ts';
 import { expect, test } from './test.ts';
-import { longPress, touchDrag } from './touch.ts';
+import { longPress, touchDrag, waitForMotionEnd } from './touch.ts';
 
 /** 記録をタップして開く詳細は予定・立替・レモンで同じ形なので、代表してレモンで一通りなぞる */
 test.use({ ...devices['Pixel 7'] });
@@ -18,7 +18,7 @@ test('記録をタップすると読むだけのシートが出て、鉛筆で�
   // タップすると読むだけのシート。入力欄は無く、鉛筆と三点リーダーだけが出る
   const sheet = page.locator('[data-sheet]');
   const settled = async () => {
-    await expect.poll(() => sheet.evaluate((el) => el.getAnimations().length)).toBe(0);
+    await waitForMotionEnd(sheet);
     const box = await sheet.boundingBox();
     if (!box) throw new Error('シートが見つからない');
     return box;

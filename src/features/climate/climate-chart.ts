@@ -128,16 +128,15 @@ export function chartOption({
         gridIndex: 0,
         scale: true,
         splitNumber: 3,
-        // 境目の目盛りは下のグラフの上端の目盛りと重なるので、下端は出さない
-        axisLabel: { formatter: '{value}℃', showMinLabel: false },
+        // 上下の端は刻みに丸めた値で、きりのよい目盛りとくっつく（19℃ と 18℃ など）うえ、境目では上下のグラフの目盛りが重なるので出さない
+        axisLabel: { formatter: '{value}℃', showMinLabel: false, showMaxLabel: false },
       },
       {
         type: 'value',
         gridIndex: 1,
         scale: true,
         splitNumber: 3,
-        // 上端の目盛りも境目なので出さない
-        axisLabel: { formatter: '{value}%', showMaxLabel: false },
+        axisLabel: { formatter: '{value}%', showMinLabel: false, showMaxLabel: false },
       },
     ],
     series: [
