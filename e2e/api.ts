@@ -1,5 +1,5 @@
 import type { APIRequestContext } from '@playwright/test';
-import { createTRPCClient, httpLink } from '@trpc/client';
+import { createTRPCClient, httpLink, routerType } from '@trpc/client';
 import type { AppRouter } from '../server/app.ts';
 
 /**
@@ -8,7 +8,8 @@ import type { AppRouter } from '../server/app.ts';
  * 要求は Playwright の request で送るので、そのコンテキストのログイン（Cookie）がそのまま載る。
  */
 export function apiOf(request: APIRequestContext) {
-  return createTRPCClient<AppRouter>({
+  return createTRPCClient({
+    router: routerType<AppRouter>(),
     links: [
       httpLink({
         url: '/api/trpc',

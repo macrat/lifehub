@@ -1,5 +1,11 @@
 import { withActiveSpan } from '@sentry/react';
-import { createTRPCClient, getUntypedClient, httpBatchLink, TRPCClientError } from '@trpc/client';
+import {
+  createTRPCClient,
+  getUntypedClient,
+  httpBatchLink,
+  routerType,
+  TRPCClientError,
+} from '@trpc/client';
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '../../server/app.ts';
 
@@ -44,7 +50,8 @@ async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
  * 画面の API（tRPC。`server/lib/trpc.ts`）へ送る口。同じ時点に出た呼び出しを 1 本の要求にまとめる
  * （読み出しは GET、書き込みは POST）。サーバーの AppRouter を型としてだけ参照し、実行時コードは含まない。
  */
-export const api = createTRPCClient<AppRouter>({
+export const api = createTRPCClient({
+  router: routerType<AppRouter>(),
   links: [httpBatchLink({ url: '/api/trpc', fetch: apiFetch, maxURLLength: 8000 })],
 });
 

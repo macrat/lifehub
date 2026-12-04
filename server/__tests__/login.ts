@@ -1,4 +1,4 @@
-import { createTRPCClient, httpBatchLink, httpLink } from '@trpc/client';
+import { createTRPCClient, httpBatchLink, httpLink, routerType } from '@trpc/client';
 import { makeSignature } from 'better-auth/crypto';
 import { type AppRouter, app } from '../app.ts';
 import { getAuth } from '../lib/auth.ts';
@@ -48,7 +48,10 @@ export async function loginAs(name: 'A' | 'B'): Promise<{ userId: string; cookie
  * cookie を省くとログインしていない要求になる
  */
 export function apiClient(cookie?: string) {
-  return createTRPCClient<AppRouter>({ links: [httpLink(linkOptions(cookie))] });
+  return createTRPCClient({
+    router: routerType<AppRouter>(),
+    links: [httpLink(linkOptions(cookie))],
+  });
 }
 
 /** テスト用のクライアントの送り先（ネットワークを通さずアプリへ渡す）と Cookie */
@@ -65,5 +68,8 @@ function linkOptions(cookie?: string) {
  * 1 本の要求に載った手続きの間で読み取りがまとまるかを確かめるのに使う
  */
 export function batchedApiClient(cookie: string) {
-  return createTRPCClient<AppRouter>({ links: [httpBatchLink(linkOptions(cookie))] });
+  return createTRPCClient({
+    router: routerType<AppRouter>(),
+    links: [httpBatchLink(linkOptions(cookie))],
+  });
 }
