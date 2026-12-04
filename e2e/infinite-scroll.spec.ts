@@ -73,10 +73,10 @@ const histories = [
     scrollsAway: true,
   },
   {
-    name: 'レモンの記録は今日の最新の記録を状況のタイルのすぐ下に出して未来の物を上に隠し、状況のタイルは上に貼り付いたまま',
+    name: 'レモンの記録は今日の最新の記録をタイルのすぐ下に出して未来の物を上に隠し、タイルは上に貼り付いて下へスクロールすると隠れる',
     path: '/lemon',
     ...careLogHistory,
-    scrollsAway: false,
+    scrollsAway: true,
   },
 ];
 

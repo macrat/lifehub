@@ -1,3 +1,4 @@
+import { LEMON_CLIMATE_HOURS, type LemonClimate } from '../../../shared/climate.ts';
 import type { DateRange } from '../../../shared/date.ts';
 import { NotFoundError } from '../../lib/errors.ts';
 import { readSwitchBotCredentials } from './credentials.ts';
@@ -5,7 +6,7 @@ import * as repository from './repository.ts';
 import { fetchMeterStatus, fetchMeters, type SwitchBotCredentials } from './switchbot.ts';
 
 /** 温湿度計の 1 回の値（`readAt` は LifeHub が SwitchBot から読んだ時刻。ISO 8601） */
-export type ClimateReading = { readAt: string; temperature: number; humidity: number };
+type ClimateReading = { readAt: string; temperature: number; humidity: number };
 
 /** 温湿度計 1 台（画面でレモンの木のそばの 1 台を選ぶための一覧の 1 行） */
 export type ClimateMeter = {
@@ -79,15 +80,24 @@ export async function setLemonMeter(deviceId: string | null): Promise<void> {
   }
 }
 
-/** レモンの木のそばの温湿度計の、期間の値（時刻順）。選んでいなければ null */
-export async function getLemonClimate(
-  range: DateRange,
-): Promise<{ name: string; readings: ClimateReading[] } | null> {
-  const meters = await repository.findMetersWithLatest();
-  const meter = meters.find((m) => m.nearLemon);
-  if (!meter) return null;
-  const readings = await repository.findReadings(range, meter.deviceId);
-  return { name: meter.name, readings: readings.map(toReading) };
+/**
+ * レモンの木のそばの温湿度計の、直近 24 時間（`LEMON_CLIMATE_HOURS`）の最低と最高。選んでいなければ null。
+ * WHY 直近 24 時間（WHY NOT 今日の 0 時から）: 朝のうちは今日の値が数時間分しかなく、冷え込む夜の値が入らない。
+ * 24 時間ならいつ見ても 1 日分の上下（夜の冷えと昼の乾燥）が入る。
+ */
+export async function getLemonClimate(now: Date = new Date()): Promise<LemonClimate | null> {
+  const since = new Date(now.getTime() - LEMON_CLIMATE_HOURS * 60 * 60 * 1000);
+  const row = await repository.findLemonRange(since);
+  if (!row) return null;
+  const { name, minTemperature, maxTemperature, minHumidity, maxHumidity } = row;
+  const range =
+    minTemperature !== null &&
+    maxTemperature !== null &&
+    minHumidity !== null &&
+    maxHumidity !== null
+      ? { minTemperature, maxTemperature, minHumidity, maxHumidity }
+      : null;
+  return { name, range };
 }
 
 /** 温湿度計 1 台の期間の記録（MCP 用。日ごとの最低・最高と、求めれば 1 回ごとの値） */

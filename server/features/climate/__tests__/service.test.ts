@@ -135,17 +135,31 @@ describe('climate service', () => {
     } finally {
       DEVICES[1] = { deviceId: 'METER_B', deviceName: '温湿度計B', deviceType: 'MeterPro' };
     }
-    expect(await getLemonClimate(DEC_4)).toEqual({
-      name: '温湿度計D',
-      readings: [
-        { readAt: AT_9.toISOString(), temperature: 18, humidity: 35 },
-        { readAt: AT_10.toISOString(), temperature: 18, humidity: 35 },
-      ],
-    });
+    expect((await getLemonClimate(AT_10))?.name).toBe('温湿度計D');
 
     await setLemonMeter(null);
-    expect(await getLemonClimate(DEC_4)).toBeNull();
+    expect(await getLemonClimate(AT_10)).toBeNull();
     await expect(setLemonMeter('UNKNOWN')).rejects.toThrow(NotFoundError);
+  });
+
+  it('レモンの木のそばの温湿度計の、直近 24 時間の最低と最高を返す', async () => {
+    serve({ METER_B: { temperature: 3, humidity: 90 } });
+    await recordReadings(CREDENTIALS, new Date('2026-12-03T00:00:00Z'));
+    serve({ METER_B: { temperature: 12.1, humidity: 45 } });
+    await recordReadings(CREDENTIALS, new Date('2026-12-03T01:00:00Z'));
+    serve({ METER_B: { temperature: 16.8, humidity: 34 } });
+    await recordReadings(CREDENTIALS, AT_9);
+    await setLemonMeter('METER_B');
+    // 24 時間より前（12/3 の 9:00）の値は入らない
+    expect(await getLemonClimate(AT_9)).toEqual({
+      name: '温湿度計B',
+      range: { minTemperature: 12.1, maxTemperature: 16.8, minHumidity: 34, maxHumidity: 45 },
+    });
+    // 24 時間に記録が無ければ最低・最高は無い
+    expect(await getLemonClimate(new Date('2026-12-06T00:00:00Z'))).toEqual({
+      name: '温湿度計B',
+      range: null,
+    });
   });
 
   it('温湿度計ごとに、日ごとの最低・最高と 1 回ごとの値を返す', async () => {

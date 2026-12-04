@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, lt, sql } from 'drizzle-orm';
 import { TIME_ZONE } from '../../../shared/constants.ts';
 import { type DateRange, instantRange } from '../../../shared/date.ts';
 import type { DateString } from '../../../shared/types.ts';
@@ -93,19 +93,13 @@ export async function setNearLemon(deviceId: string | null): Promise<boolean> {
   return true;
 }
 
-/** [from, to]（両端を含む JST 暦日）の値（温湿度計ごと・時刻順）。deviceId を渡せばその 1 台だけ */
-export async function findReadings(range: DateRange, deviceId?: string): Promise<ReadingRow[]> {
+/** [from, to]（両端を含む JST 暦日）の値（温湿度計ごと・時刻順） */
+export async function findReadings(range: DateRange): Promise<ReadingRow[]> {
   const { from, to } = instantRange(range);
   return db
     .select()
     .from(climateReadings)
-    .where(
-      and(
-        gte(climateReadings.readAt, from),
-        lt(climateReadings.readAt, to),
-        deviceId === undefined ? undefined : eq(climateReadings.deviceId, deviceId),
-      ),
-    )
+    .where(and(gte(climateReadings.readAt, from), lt(climateReadings.readAt, to)))
     .orderBy(asc(climateReadings.deviceId), asc(climateReadings.readAt));
 }
 
@@ -139,4 +133,37 @@ export async function findDailyRanges(range: DateRange): Promise<DailyRange[]> {
     .where(and(gte(climateReadings.readAt, from), lt(climateReadings.readAt, to)))
     .groupBy(climateReadings.deviceId, date)
     .orderBy(asc(climateReadings.deviceId), asc(date));
+}
+
+/**
+ * レモンの木のそばの温湿度計の名前と、since より後の値の最低・最高（1 回の問い合わせで畳む）。
+ * 選んでいなければ undefined、選んでいても since より後の値が無ければ最低・最高は null。
+ */
+export async function findLemonRange(since: Date): Promise<
+  | {
+      name: string;
+      minTemperature: number | null;
+      maxTemperature: number | null;
+      minHumidity: number | null;
+      maxHumidity: number | null;
+    }
+  | undefined
+> {
+  const nullableNumber = (value: unknown) => (value === null ? null : Number(value));
+  const [row] = await db
+    .select({
+      name: climateMeters.name,
+      minTemperature: sql`min(${climateReadings.temperature})`.mapWith(nullableNumber),
+      maxTemperature: sql`max(${climateReadings.temperature})`.mapWith(nullableNumber),
+      minHumidity: sql`min(${climateReadings.humidity})`.mapWith(nullableNumber),
+      maxHumidity: sql`max(${climateReadings.humidity})`.mapWith(nullableNumber),
+    })
+    .from(climateMeters)
+    .leftJoin(
+      climateReadings,
+      and(eq(climateReadings.deviceId, climateMeters.deviceId), gt(climateReadings.readAt, since)),
+    )
+    .where(eq(climateMeters.nearLemon, true))
+    .groupBy(climateMeters.deviceId);
+  return row;
 }

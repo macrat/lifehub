@@ -37,6 +37,7 @@ SwitchBot は過去の値を配らない（API にあるのは今の値だけ）
 
 - レモンの画面に出す 1 台を、温湿度計の中から選んで DB に持つ（`climate_meters.near_lemon`）。選ぶのは画面から（`climate.setLemonMeter`）。
 - 選べるのは多くても 1 台。DB の部分一意索引で強制し、選び替えは前の 1 台を外す文と新しい 1 台に付ける文を 1 つのトランザクションで行う（理由は `repository.ts` の `setNearLemon`）。
+- レモンの画面（[lemon.md](lemon.md#画面)）には、この 1 台の直近 24 時間（`shared/climate.ts` の `LEMON_CLIMATE_HOURS`）の気温と湿度の最低〜最高を出す（24 時間にする理由は `service.ts` の `getLemonClimate`）。
 - MCP の出力では、この 1 台に `nearLemonTree` の印を付ける。LLM が名前から推し量らずに、レモンの木の環境の値を選べるようにするため。
 
 ## データ
@@ -49,7 +50,7 @@ SwitchBot は過去の値を配らない（API にあるのは今の値だけ）
 |---|---|---|
 | `climate.meters` | 読み出し | 温湿度計の一覧（名前の符号位置の順）。デバイス ID・名前・レモンの木のそばか・最新の値（読んだ時刻・温度・湿度。まだ無ければ null） |
 | `climate.setLemonMeter` | 書き込み | レモンの木のそばの温湿度計を選ぶ（`{ deviceId }`。null で選ばない）。家に無い温湿度計なら NotFound |
-| `climate.lemon` | 読み出し | レモンの木のそばの温湿度計の、期間（`from`・`to`。JST の暦日、両端を含む）の名前と値（時刻順）。選んでいなければ null |
+| `climate.lemon` | 読み出し | レモンの木のそばの温湿度計の名前と、直近 24 時間の気温・湿度の最低と最高（記録が無ければ null）。選んでいなければ null |
 
 ## MCP ツール
 
