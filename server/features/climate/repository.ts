@@ -103,6 +103,15 @@ export async function findReadings(range: DateRange): Promise<ReadingRow[]> {
     .orderBy(asc(climateReadings.deviceId), asc(climateReadings.readAt));
 }
 
+/** レモンの木のそばの温湿度計のデバイス ID。選んでいなければ undefined */
+export async function findLemonMeterId(): Promise<string | undefined> {
+  const [row] = await db
+    .select({ deviceId: climateMeters.deviceId })
+    .from(climateMeters)
+    .where(eq(climateMeters.nearLemon, true));
+  return row?.deviceId;
+}
+
 /** 1 台の [from, to) の値（時刻順）と、from より前にも値があるか */
 export async function findMeterReadings(
   deviceId: string,

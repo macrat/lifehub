@@ -1,5 +1,5 @@
+import OpacityOutlinedIcon from '@mui/icons-material/OpacityOutlined';
 import ThermostatIcon from '@mui/icons-material/Thermostat';
-import WaterDropOutlinedIcon from '@mui/icons-material/WaterDropOutlined';
 import type { LemonClimate } from '../../../../shared/climate.ts';
 import { StatusTile, StatusTileSkeleton, TileGrid } from '../../../lib/ui/StatusTile.tsx';
 
@@ -33,7 +33,7 @@ export function LemonClimateTiles({ climate, onOpen }: Props) {
         }
       />
       <StatusTile
-        icon={<WaterDropOutlinedIcon />}
+        icon={<OpacityOutlinedIcon />}
         label="湿度"
         onClick={onOpen}
         value={range ? `${range.minHumidity}〜${range.maxHumidity}%` : UNKNOWN}

@@ -57,6 +57,24 @@ export async function recordReadings(
   return { readings: rows.length };
 }
 
+/**
+ * レモンの木のそばの温湿度計（選んだ 1 台）の今の値を読んで記録する（世話を記録した直後。`lemon` の `logCare`）。
+ * 世話をした時の環境を、毎時の記録の間でも残すため。
+ * 読めたときだけ書き、読めなくても投げない（世話の記録は保存できているので、その成功を温湿度の失敗で覆さない）。
+ * トークンが無い・温湿度計を選んでいないときは何もしない。
+ */
+export async function recordLemonReading(now: Date = new Date()): Promise<void> {
+  try {
+    const credentials = readSwitchBotCredentials();
+    const deviceId = credentials && (await repository.findLemonMeterId());
+    if (!credentials || !deviceId) return;
+    const status = await fetchMeterStatus(credentials, deviceId);
+    await repository.insertReadings([{ deviceId, readAt: now, ...status }]);
+  } catch (error) {
+    console.warn('climate: failed to record the lemon meter after a care log', error);
+  }
+}
+
 /** 温湿度計の一覧（名前順）と、それぞれの最新の値 */
 export async function listMeters(): Promise<ClimateMeter[]> {
   const meters = await repository.findMetersWithLatest();
