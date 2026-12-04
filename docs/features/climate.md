@@ -28,8 +28,10 @@ SwitchBot は過去の値を配らない（API にあるのは今の値だけ）
 
 ## トークンとシークレット
 
-- SwitchBot のアプリの開発者オプションで発行するトークンとシークレットで呼ぶ。読む所は `server/features/climate/credentials.ts` の `readSwitchBotCredentials` だけで、ほかはこの関数を通す。
-- 置き場所（環境変数か、設定画面から入れて DB に置くか）は決まっていない。この関数は今は何も返さず、取得は「未設定」として何もしない（`refreshClimate` が `{ skipped: true }` を返す）。
+- SwitchBot のアプリの開発者オプションで発行するトークンとシークレットで呼ぶ。環境変数 `SWITCHBOT_TOKEN`・`SWITCHBOT_SECRET` に置き、読む所は `server/features/climate/credentials.ts` の `readSwitchBotCredentials` だけ。
+  - 本番の値の流れ（GitHub Secrets → Terraform → Vercel の production だけ）と、発行と登録の手順は [operations.md](../operations.md)。
+  - WHY NOT 設定画面から入れて DB に置く: 理由は `credentials.ts`。
+- 本番で欠けていれば起動しない（`server/lib/env.ts` の `PRODUCTION_REQUIRED`）。ローカル・テスト・Preview では無ければ記録は何もしない（`refreshClimate` が `{ skipped: true }` を返す）。
 
 ## レモンの木のそばの温湿度計
 

@@ -29,7 +29,7 @@ const toReading = (row: Omit<repository.ReadingRow, 'deviceId'>): ClimateReading
 export async function refreshClimate(
   now: Date = new Date(),
 ): Promise<{ readings: number } | { skipped: true }> {
-  const credentials = await readSwitchBotCredentials();
+  const credentials = readSwitchBotCredentials();
   if (!credentials) return { skipped: true };
   return recordReadings(credentials, now);
 }

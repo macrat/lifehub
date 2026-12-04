@@ -50,6 +50,8 @@ jobs:
           TF_VAR_moneyforward_totp_secret: ${{ secrets.TF_VAR_moneyforward_totp_secret }}
           TF_VAR_moneyforward_group: ${{ secrets.TF_VAR_moneyforward_group }}
           TF_VAR_moneyforward_accounts: ${{ secrets.TF_VAR_moneyforward_accounts }}
+          TF_VAR_switchbot_token: ${{ secrets.TF_VAR_switchbot_token }}
+          TF_VAR_switchbot_secret: ${{ secrets.TF_VAR_switchbot_secret }}
       - name: Read terraform outputs
         id: tf
         env:

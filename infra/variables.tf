@@ -100,6 +100,19 @@ variable "moneyforward_accounts" {
   default   = ""
 }
 
+# SwitchBot の温湿度計の記録（server/features/climate/）。アプリの開発者オプションで発行するトークンとシークレット
+variable "switchbot_token" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
+variable "switchbot_secret" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
 variable "vapid_subject" {
   type    = string
   default = "mailto:m@crat.jp"

@@ -1,11 +1,14 @@
+import { env } from '../../lib/env.ts';
 import type { SwitchBotCredentials } from './switchbot.ts';
 
 /**
- * SwitchBot のトークンとシークレットを読む。読む所はここだけで、ほかはこの関数を通す。
- * 置き場所（環境変数か、設定画面から入れて DB に置くか）は決まっていないので、今は何も返さない
- * （取得は「未設定」として何もしない。`service.ts` の `refreshClimate`）。置き場所を決めたら、この関数の中だけを変える。
- * 非同期にしてあるのは、DB に置く場合も呼ぶ側を変えずに済ませるため。
+ * SwitchBot のトークンとシークレット（環境変数 `SWITCHBOT_TOKEN`・`SWITCHBOT_SECRET`）。読む所はここだけで、ほかはこれを通す。
+ * どちらかが無ければ null（記録は何もしない。本番では起動時に止まる。`server/lib/env.ts` の `PRODUCTION_REQUIRED`）。
+ * WHY 環境変数（WHY NOT 設定画面から DB に置く）: SwitchBot へ送る値なのでハッシュにできず、DB に置くと本番の DB を
+ * 複製した Preview・開発用のブランチにも広がる。防ぐには本番だけが持つ鍵での暗号化と、入れる画面と API が要る。
+ * 環境変数なら、ほかの外部サービスの秘密（Money Forward など）と同じく production にだけ置ける（`infra/vercel.tf`）。
  */
-export async function readSwitchBotCredentials(): Promise<SwitchBotCredentials | null> {
-  return null;
+export function readSwitchBotCredentials(): SwitchBotCredentials | null {
+  const { SWITCHBOT_TOKEN: token, SWITCHBOT_SECRET: secret } = env;
+  return token && secret ? { token, secret } : null;
 }

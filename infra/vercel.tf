@@ -50,6 +50,8 @@ locals {
     MONEYFORWARD_EMAIL         = var.moneyforward_email
     MONEYFORWARD_PASSWORD      = var.moneyforward_password
     MONEYFORWARD_ACCOUNTS      = var.moneyforward_accounts
+    SWITCHBOT_TOKEN            = var.switchbot_token
+    SWITCHBOT_SECRET           = var.switchbot_secret
     },
     # 2 段階認証やグループを使わないなら置かない（空の値の変数は作れない）。空かどうかは秘密ではないので nonsensitive で見る
     # （sensitive のまま条件に使うと map 全体が sensitive になり、for_each に渡せない）
