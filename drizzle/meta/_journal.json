@@ -176,6 +176,13 @@
       "when": 1791543391109,
       "tag": "0024_calendar_feed_token_hash",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796350695592,
+      "tag": "0025_climate",
+      "breakpoints": true
     }
   ]
 }

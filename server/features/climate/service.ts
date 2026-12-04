@@ -1,0 +1,128 @@
+import type { DateRange } from '../../../shared/date.ts';
+import { NotFoundError } from '../../lib/errors.ts';
+import { readSwitchBotCredentials } from './credentials.ts';
+import * as repository from './repository.ts';
+import { fetchMeterStatus, fetchMeters, type SwitchBotCredentials } from './switchbot.ts';
+
+/** 温湿度計の 1 回の値（`readAt` は LifeHub が SwitchBot から読んだ時刻。ISO 8601） */
+export type ClimateReading = { readAt: string; temperature: number; humidity: number };
+
+/** 温湿度計 1 台（画面でレモンの木のそばの 1 台を選ぶための一覧の 1 行） */
+export type ClimateMeter = {
+  deviceId: string;
+  name: string;
+  nearLemon: boolean;
+  /** 最新の値。まだ 1 度も読めていなければ null */
+  latest: ClimateReading | null;
+};
+
+const toReading = (row: Omit<repository.ReadingRow, 'deviceId'>): ClimateReading => ({
+  readAt: row.readAt.toISOString(),
+  temperature: row.temperature,
+  humidity: row.humidity,
+});
+
+/**
+ * 家の温湿度計をすべて SwitchBot から読んで記録する（毎時の Cron）。記録した値の数を返す。
+ * トークンとシークレットが無ければ何もしない（`credentials.ts`）。
+ */
+export async function refreshClimate(
+  now: Date = new Date(),
+): Promise<{ readings: number } | { skipped: true }> {
+  const credentials = await readSwitchBotCredentials();
+  if (!credentials) return { skipped: true };
+  return recordReadings(credentials, now);
+}
+
+/**
+ * デバイス一覧から温湿度計を見つけ、1 台ずつ今の値を読んで、同じ時刻（now）の行として記録する。
+ * 温湿度計は一覧から見つけるので、買い足した温湿度計も設定なしで記録が始まる。
+ * 1 台の失敗でほかの台を捨てないよう、読めた台は書いてから、失敗をまとめて投げる（Cron の失敗として残す）。
+ * 一覧が読めなければ何も書かずに投げる。
+ * WHY 同じ時刻: 台ごとの値を同じ時点の値として並べて比べる（部屋と外の差など）。読む間の数秒の差には意味が無い。
+ */
+export async function recordReadings(
+  credentials: SwitchBotCredentials,
+  now: Date = new Date(),
+): Promise<{ readings: number }> {
+  const meters = await fetchMeters(credentials);
+  await repository.upsertMeters(meters);
+  const results = await Promise.allSettled(
+    meters.map(async (meter) => ({
+      deviceId: meter.deviceId,
+      readAt: now,
+      ...(await fetchMeterStatus(credentials, meter.deviceId)),
+    })),
+  );
+  const rows = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+  await repository.insertReadings(rows);
+  const errors = results.flatMap((r) => (r.status === 'rejected' ? [r.reason] : []));
+  if (errors.length > 0) throw new AggregateError(errors, 'climate: some meters failed');
+  return { readings: rows.length };
+}
+
+/** 温湿度計の一覧（名前順）と、それぞれの最新の値 */
+export async function listMeters(): Promise<ClimateMeter[]> {
+  const meters = await repository.findMetersWithLatest();
+  return meters.map((meter) => ({
+    deviceId: meter.deviceId,
+    name: meter.name,
+    nearLemon: meter.nearLemon,
+    latest: meter.latest && toReading(meter.latest),
+  }));
+}
+
+/** レモンの木のそばの温湿度計を選ぶ（null で選ばない）。家に無い温湿度計なら NotFound */
+export async function setLemonMeter(deviceId: string | null): Promise<void> {
+  if (!(await repository.setNearLemon(deviceId))) {
+    throw new NotFoundError('温湿度計が見つかりません');
+  }
+}
+
+/** レモンの木のそばの温湿度計の、期間の値（時刻順）。選んでいなければ null */
+export async function getLemonClimate(
+  range: DateRange,
+): Promise<{ name: string; readings: ClimateReading[] } | null> {
+  const meters = await repository.findMetersWithLatest();
+  const meter = meters.find((m) => m.nearLemon);
+  if (!meter) return null;
+  const readings = await repository.findReadings(range, meter.deviceId);
+  return { name: meter.name, readings: readings.map(toReading) };
+}
+
+/** 温湿度計 1 台の期間の記録（MCP 用。日ごとの最低・最高と、求めれば 1 回ごとの値） */
+export type MeterClimate = {
+  name: string;
+  nearLemon: boolean;
+  daily: Omit<repository.DailyRange, 'deviceId'>[];
+  readings?: ClimateReading[];
+};
+
+/**
+ * 期間に記録のある温湿度計ごとの、日ごとの最低・最高（と、withReadings なら 1 回ごとの値）。名前順。
+ * 日ごとの最低・最高は SQL で畳む（期間の行をすべて読まない）。
+ */
+export async function listClimate(
+  range: DateRange,
+  { withReadings }: { withReadings: boolean },
+): Promise<MeterClimate[]> {
+  const [meters, daily, readings] = await Promise.all([
+    repository.findMetersWithLatest(),
+    repository.findDailyRanges(range),
+    withReadings ? repository.findReadings(range) : undefined,
+  ]);
+  return meters.flatMap((meter) => {
+    const days = daily.filter((d) => d.deviceId === meter.deviceId);
+    if (days.length === 0) return [];
+    return [
+      {
+        name: meter.name,
+        nearLemon: meter.nearLemon,
+        daily: days.map(({ deviceId: _, ...day }) => day),
+        ...(readings && {
+          readings: readings.filter((r) => r.deviceId === meter.deviceId).map(toReading),
+        }),
+      },
+    ];
+  });
+}

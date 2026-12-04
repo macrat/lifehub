@@ -6,6 +6,7 @@ import { cronRoutes } from './cron.ts';
 import { apiKeysRouter } from './features/api-keys/routes.ts';
 import { calendarRouter } from './features/calendar/routes.ts';
 import { calendarFeedsRouter, calendarIcsRoutes } from './features/calendar-feeds/routes.ts';
+import { climateRouter } from './features/climate/routes.ts';
 import { eventsRouter } from './features/events/routes.ts';
 import { lemonRouter } from './features/lemon/routes.ts';
 import { mcpClientsRouter } from './features/mcp-clients/routes.ts';
@@ -45,6 +46,7 @@ const appRouter = router({
   memos: memosRouter,
   timeline: timelineRouter,
   weather: weatherRouter,
+  climate: climateRouter,
   push: pushRouter,
 });
 
