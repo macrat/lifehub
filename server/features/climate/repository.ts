@@ -178,7 +178,8 @@ export async function findDailyRanges(range: DateRange): Promise<DailyRange[]> {
 /**
  * レモンの木のそばの温湿度計の名前と、since より後の値の最低・最高（1 回の問い合わせで畳む）。
  * 選んでいなければ undefined、選んでいても since より後の値が無ければ range は null
- * （値の列はどれも NOT NULL なので、最低・最高は 4 つとも null か、4 つとも値がある）。
+ * （値の列はどれも NOT NULL なので、最低・最高は 4 つとも null か、4 つとも値がある。型は 4 つとも null を含め、
+ * 最低気温で null を確かめる）。
  */
 export async function findLemonRange(
   since: Date,
@@ -187,9 +188,9 @@ export async function findLemonRange(
     .select({
       name: climateMeters.name,
       minTemperature: sql<number | null>`min(${climateReadings.temperature})`,
-      maxTemperature: sql<number>`max(${climateReadings.temperature})`,
-      minHumidity: sql<number>`min(${climateReadings.humidity})`,
-      maxHumidity: sql<number>`max(${climateReadings.humidity})`,
+      maxTemperature: sql<number | null>`max(${climateReadings.temperature})`,
+      minHumidity: sql<number | null>`min(${climateReadings.humidity})`,
+      maxHumidity: sql<number | null>`max(${climateReadings.humidity})`,
     })
     .from(climateMeters)
     .leftJoin(
