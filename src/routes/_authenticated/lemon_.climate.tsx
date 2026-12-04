@@ -6,6 +6,7 @@ import type { ClimateMeter, ClimateReading } from '../../../shared/climate.ts';
 import type { CareLog } from '../../../shared/lemon.ts';
 import { ClimateChart } from '../../features/climate/components/ClimateChart.tsx';
 import { MeterMenu } from '../../features/climate/components/MeterMenu.tsx';
+import { NoMetersMessage } from '../../features/climate/components/NoMetersMessage.tsx';
 import {
   climateMetersQueryOptions,
   climateReadingHistory,
@@ -55,7 +56,7 @@ function ClimatePage() {
               meters={meters}
               selected={meter}
               // 切り替えは履歴に積まない（戻るでレモンの画面へ戻れるように）
-              onSelect={(m) => patchSearch({ meter: m.deviceId }, { replace: true })}
+              onSelect={(meter) => patchSearch({ meter }, { replace: true })}
             />
           )
         }
@@ -70,9 +71,7 @@ function ClimatePage() {
       </SubPageBar>
       <Box sx={{ height: FILL_HEIGHT, mb: FILL_MARGIN_BOTTOM, position: 'relative' }}>
         {meters && !meter ? (
-          <EmptyMessage>
-            温湿度計がまだありません（毎時の取り込みで SwitchBot の温湿度計を見つけます）
-          </EmptyMessage>
+          <NoMetersMessage />
         ) : (
           meter && <MeterClimate key={meter.deviceId} meter={meter} />
         )}

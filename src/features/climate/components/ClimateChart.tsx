@@ -49,7 +49,18 @@ export function ClimateChart({ readings, careLogs, axis, window, onWindowChange 
     () => chartOption({ readings, careLogs, axis, mode, lineColor, icons }),
     [readings, careLogs, axis, mode, lineColor, icons],
   );
-  const ranges = useMemo(() => axisRanges(readings, window), [readings, window]);
+  // 縦軸の範囲は刻みに丸めた値なので、期間を動かしてもほとんど変わらない。値が変わったときだけ当て直す
+  // （範囲を当てると ECharts は描き直すので、操作のたびに当てると動かしている間の描き直しが倍になる）
+  const [{ min: tMin, max: tMax }, { min: hMin, max: hMax }] = axisRanges(readings, window);
+  const ranges = useMemo(
+    () => ({
+      yAxis: [
+        { min: tMin, max: tMax },
+        { min: hMin, max: hMax },
+      ],
+    }),
+    [tMin, tMax, hMin, hMax],
+  );
   const ref = useECharts(mode, option, window, onWindowChange, ranges);
   return (
     <>

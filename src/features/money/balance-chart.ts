@@ -6,7 +6,7 @@ import { BALANCE_WINDOW_MONTHS, type MoneyBalance } from '../../../shared/money.
 import type { DateString } from '../../../shared/types.ts';
 import type { ChartWindow } from '../../lib/chart-window.ts';
 import { formatDateWithYear, formatMonthDay } from '../../lib/date.ts';
-import type { ChartOption } from '../../lib/ui/use-echarts.ts';
+import type { WindowedChartOption } from '../../lib/ui/use-echarts.ts';
 import { formatYen } from '../../lib/yen.ts';
 
 /**
@@ -103,7 +103,7 @@ export function chartOption(
   accounts: readonly string[],
   selected: readonly string[],
   axis: ChartWindow,
-): ChartOption {
+): WindowedChartOption {
   return {
     backgroundColor: 'transparent',
     animation: false,

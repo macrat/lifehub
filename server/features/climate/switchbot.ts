@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fetchOk } from '../../lib/fetch.ts';
 
 /**
  * SwitchBot のクラウド API（v1.1。https://github.com/OpenWonderLabs/SwitchBotAPI ）の呼び出し。
@@ -34,10 +35,10 @@ const devicesSchema = z.object({
 const statusSchema = z.object({ temperature: z.number(), humidity: z.number() });
 
 /** 一覧で見つけた温湿度計 1 台 */
-export type Meter = { deviceId: string; name: string };
+type Meter = { deviceId: string; name: string };
 
 /** 温湿度計 1 台の今の値 */
-export type MeterStatus = { temperature: number; humidity: number };
+type MeterStatus = { temperature: number; humidity: number };
 
 /**
  * 要求の見出し。署名は `token + t + nonce` をシークレットで HMAC-SHA256 にかけた base64。
@@ -61,8 +62,7 @@ async function headers({ token, secret }: SwitchBotCredentials): Promise<Record<
 
 /** GET して応答の `body` を返す。HTTP の失敗も SwitchBot の失敗（`statusCode` が 100 以外）も投げる */
 async function get(path: string, credentials: SwitchBotCredentials): Promise<unknown> {
-  const res = await fetch(`${BASE_URL}${path}`, { headers: await headers(credentials) });
-  if (!res.ok) throw new Error(`SwitchBot ${path} returned ${res.status}`);
+  const res = await fetchOk(`${BASE_URL}${path}`, { headers: await headers(credentials) });
   const envelope = envelopeSchema.parse(await res.json());
   if (envelope.statusCode !== 100) {
     throw new Error(`SwitchBot ${path} failed: ${envelope.statusCode} ${envelope.message ?? ''}`);

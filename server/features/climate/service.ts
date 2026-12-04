@@ -100,17 +100,7 @@ export async function setLemonMeter(deviceId: string | null): Promise<void> {
  */
 export async function getLemonClimate(now: Date = new Date()): Promise<LemonClimate | null> {
   const since = new Date(now.getTime() - LEMON_CLIMATE_HOURS * 60 * 60 * 1000);
-  const row = await repository.findLemonRange(since);
-  if (!row) return null;
-  const { name, minTemperature, maxTemperature, minHumidity, maxHumidity } = row;
-  const range =
-    minTemperature !== null &&
-    maxTemperature !== null &&
-    minHumidity !== null &&
-    maxHumidity !== null
-      ? { minTemperature, maxTemperature, minHumidity, maxHumidity }
-      : null;
-  return { name, range };
+  return (await repository.findLemonRange(since)) ?? null;
 }
 
 /**
@@ -150,7 +140,7 @@ export async function listClimate(
   { withReadings }: { withReadings: boolean },
 ): Promise<MeterClimate[]> {
   const [meters, daily, readings] = await Promise.all([
-    repository.findMetersWithLatest(),
+    repository.findMeters(),
     repository.findDailyRanges(range),
     withReadings ? repository.findReadings(range) : undefined,
   ]);

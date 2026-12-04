@@ -1,48 +1,28 @@
-import { useEffect, useMemo, useState } from 'react';
 import { startOfDate, startOfDay, today } from '../../../shared/date.ts';
 import type { MoneyBalance } from '../../../shared/money.ts';
-import { type ChartWindow, needsEarlier } from '../../lib/chart-window.ts';
+import { type ChartWindow, useChartWindow, useLoadEarlier } from '../../lib/chart-window.ts';
 import { usePatchSearch } from '../../lib/search.ts';
 import { defaultWindow } from './balance-chart.ts';
 
+/** 日に丸める（表示も読み足しの判断も日で足りる） */
+const roundToDay = ({ start, end }: ChartWindow): ChartWindow => {
+  const day = (time: number) => startOfDay(new Date(time)).getTime();
+  return { start: day(start), end: day(end) };
+};
+
 /**
- * 残高の推移のグラフの状態: 出している期間と、古いほうの読み足し。期間はここだけが持ち、グラフ・AppBar の期間の表示・
- * 読み足しの判断が読む。グラフの操作（ピンチ・ホイールでの拡大縮小、ドラッグでの移動）で変わると、グラフから知らせが来る。
- * 期間は日に丸めて持ち、日が変わらない知らせでは描き直さない（操作の間は知らせが 1 秒に何十回も来るが、表示も判断も日で足りる）。
- * 出している期間の始まりの手前まで読んでいなければ、古いほうのページを続けて読み足す（`needsEarlier`。過去へ動かし
- * 続けると、読み足した分だけ軸が伸びて、さらに過去へ動かせる）。balances は日の古い順。
+ * 残高の推移のグラフの状態（`useChartWindow`）。期間はグラフ・AppBar の期間の表示・読み足しの判断が読み、日に丸めて持つ。
+ * balances は日の古い順。
  */
 export function useBalanceChart(
   balances: readonly MoneyBalance[],
   loadEarlier: (() => void) | null,
 ) {
-  const [initial] = useState(() => defaultWindow(today()));
-  const [window, setWindow] = useState(initial);
   const first = balances[0]?.on;
   const earliest = first === undefined ? undefined : startOfDate(first).getTime();
-
-  useEffect(() => {
-    if (loadEarlier && needsEarlier(window, earliest)) loadEarlier();
-  }, [loadEarlier, window, earliest]);
-
-  // グラフの横軸: 読んだ最も古い記録か最初の期間の始まりの早いほうから、今日まで（変わるのは古いほうを読み足したときだけ）
-  const axis = useMemo(
-    () => ({ start: Math.min(initial.start, earliest ?? initial.start), end: initial.end }),
-    [initial, earliest],
-  );
-
-  return {
-    window,
-    axis,
-    /** グラフの操作で期間が変わったとき */
-    onWindowChange: (next: ChartWindow) => {
-      const day = (time: number) => startOfDay(new Date(time)).getTime();
-      const rounded = { start: day(next.start), end: day(next.end) };
-      setWindow((prev) =>
-        prev.start === rounded.start && prev.end === rounded.end ? prev : rounded,
-      );
-    },
-  };
+  const chart = useChartWindow(() => defaultWindow(today()), roundToDay, earliest);
+  useLoadEarlier(chart.window, earliest, loadEarlier);
+  return chart;
 }
 
 /**

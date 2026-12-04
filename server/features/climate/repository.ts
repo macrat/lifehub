@@ -1,4 +1,5 @@
-import { and, asc, eq, gt, gte, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, lt, sql } from 'drizzle-orm';
+import type { ClimateRange } from '../../../shared/climate.ts';
 import { TIME_ZONE } from '../../../shared/constants.ts';
 import { type DateRange, instantRange } from '../../../shared/date.ts';
 import type { DateString } from '../../../shared/types.ts';
@@ -31,34 +32,42 @@ export async function insertReadings(rows: ReadingRow[]): Promise<void> {
 }
 
 /**
+ * 並びを DB の照合順序（環境ごとに違いうる）に任せず、`shared/sort.ts` の `compareKeys` と同じ符号位置の順にする
+ */
+const byName = sql`${climateMeters.name} collate "C"`;
+
+/** 温湿度計の一覧（名前の符号位置の順） */
+export async function findMeters(): Promise<MeterRow[]> {
+  return db.select().from(climateMeters).orderBy(byName);
+}
+
+/**
  * 温湿度計の一覧（名前の符号位置の順）。それぞれの最新の値（まだ無ければ null）を添える。
- * 並びを DB の照合順序（環境ごとに違いうる）に任せず、`shared/sort.ts` の `compareKeys` と同じ符号位置の順にする。
+ * 最新の値は温湿度計ごとに主キーの索引を 1 回引く（LATERAL）。値の表全体をなめずに済み、溜まった履歴の量に左右されない。
  */
 export async function findMetersWithLatest(): Promise<
   (MeterRow & { latest: Omit<ReadingRow, 'deviceId'> | null })[]
 > {
   const latest = db
-    .selectDistinctOn([climateReadings.deviceId])
+    .select({
+      readAt: climateReadings.readAt,
+      temperature: climateReadings.temperature,
+      humidity: climateReadings.humidity,
+    })
     .from(climateReadings)
-    .orderBy(climateReadings.deviceId, sql`${climateReadings.readAt} desc`)
+    .where(eq(climateReadings.deviceId, climateMeters.deviceId))
+    .orderBy(desc(climateReadings.readAt))
+    .limit(1)
     .as('latest');
   const rows = await db
     .select({
       meter: climateMeters,
-      readAt: latest.readAt,
-      temperature: latest.temperature,
-      humidity: latest.humidity,
+      latest: { readAt: latest.readAt, temperature: latest.temperature, humidity: latest.humidity },
     })
     .from(climateMeters)
-    .leftJoin(latest, eq(latest.deviceId, climateMeters.deviceId))
-    .orderBy(sql`${climateMeters.name} collate "C"`);
-  return rows.map(({ meter, readAt, temperature, humidity }) => ({
-    ...meter,
-    latest:
-      readAt && temperature !== null && humidity !== null
-        ? { readAt, temperature, humidity }
-        : null,
-  }));
+    .leftJoinLateral(latest, sql`true`)
+    .orderBy(byName);
+  return rows.map(({ meter, latest }) => ({ ...meter, latest }));
 }
 
 /**
@@ -168,26 +177,19 @@ export async function findDailyRanges(range: DateRange): Promise<DailyRange[]> {
 
 /**
  * レモンの木のそばの温湿度計の名前と、since より後の値の最低・最高（1 回の問い合わせで畳む）。
- * 選んでいなければ undefined、選んでいても since より後の値が無ければ最低・最高は null。
+ * 選んでいなければ undefined、選んでいても since より後の値が無ければ range は null
+ * （値の列はどれも NOT NULL なので、最低・最高は 4 つとも null か、4 つとも値がある）。
  */
-export async function findLemonRange(since: Date): Promise<
-  | {
-      name: string;
-      minTemperature: number | null;
-      maxTemperature: number | null;
-      minHumidity: number | null;
-      maxHumidity: number | null;
-    }
-  | undefined
-> {
-  const nullableNumber = (value: unknown) => (value === null ? null : Number(value));
+export async function findLemonRange(
+  since: Date,
+): Promise<{ name: string; range: ClimateRange | null } | undefined> {
   const [row] = await db
     .select({
       name: climateMeters.name,
-      minTemperature: sql`min(${climateReadings.temperature})`.mapWith(nullableNumber),
-      maxTemperature: sql`max(${climateReadings.temperature})`.mapWith(nullableNumber),
-      minHumidity: sql`min(${climateReadings.humidity})`.mapWith(nullableNumber),
-      maxHumidity: sql`max(${climateReadings.humidity})`.mapWith(nullableNumber),
+      minTemperature: sql<number | null>`min(${climateReadings.temperature})`,
+      maxTemperature: sql<number>`max(${climateReadings.temperature})`,
+      minHumidity: sql<number>`min(${climateReadings.humidity})`,
+      maxHumidity: sql<number>`max(${climateReadings.humidity})`,
     })
     .from(climateMeters)
     .leftJoin(
@@ -196,5 +198,18 @@ export async function findLemonRange(since: Date): Promise<
     )
     .where(eq(climateMeters.nearLemon, true))
     .groupBy(climateMeters.deviceId);
-  return row;
+  if (!row) return undefined;
+  const { name, minTemperature, maxTemperature, minHumidity, maxHumidity } = row;
+  return {
+    name,
+    range:
+      minTemperature === null
+        ? null
+        : {
+            minTemperature: Number(minTemperature),
+            maxTemperature: Number(maxTemperature),
+            minHumidity: Number(minHumidity),
+            maxHumidity: Number(maxHumidity),
+          },
+  };
 }

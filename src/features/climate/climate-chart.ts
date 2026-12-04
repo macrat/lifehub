@@ -5,7 +5,7 @@ import type { CareLog } from '../../../shared/lemon.ts';
 import type { CareType } from '../../../shared/validation/lemon.ts';
 import type { ChartWindow } from '../../lib/chart-window.ts';
 import { formatMonthDay, formatTime } from '../../lib/date.ts';
-import type { ChartOption } from '../../lib/ui/use-echarts.ts';
+import type { WindowedChartOption } from '../../lib/ui/use-echarts.ts';
 
 /**
  * 温湿度の推移のグラフ（レモンの気温・湿度のタイルから開く）の、表示に依らない計算。グラフの部品（`ClimateChart`）は
@@ -72,7 +72,7 @@ export function chartOption({
   mode,
   lineColor,
   icons,
-}: ChartInput): ChartOption {
+}: ChartInput): WindowedChartOption {
   const byTime = new Map(readings.map((r) => [new Date(r.readAt).getTime(), r]));
   const care = careMarks(careLogs, lineColor);
   const xAxis = {
@@ -209,7 +209,7 @@ const TEMPERATURE_STEP = 1;
 const HUMIDITY_STEP = 5;
 
 /**
- * 縦軸の範囲を、出している期間の値に合わせる（`useECharts` の overlay。系列は送り直さない）。
+ * 縦軸の範囲（気温・湿度の順）を、出している期間の値に合わせる（`useECharts` の overlay にする。系列は送り直さない）。
  * 期間の中の最小と最大から刻みの半分だけ外へ広げ、刻みの倍数に外へ丸める。期間に値が無ければ読んだ値すべての範囲（ECharts の既定）。
  * WHY 半分広げる: 丸めるだけだと、値がちょうど刻みの上にあるときに線がグラフの上端・下端に接する。半分広げれば、上下に
  * いつも刻みの半分以上の余白ができる（WHY NOT 1 刻み広げる: 余白が刻みの 1〜2 倍になり、線の振れが小さく見える）。
@@ -228,18 +228,16 @@ export function axisRanges(readings: readonly ClimateReading[], { start, end }: 
           min: Math.floor((Math.min(...values) - step / 2) / step) * step,
           max: Math.ceil((Math.max(...values) + step / 2) / step) * step,
         };
-  return {
-    yAxis: [
-      range(
-        visible.map((r) => r.temperature),
-        TEMPERATURE_STEP,
-      ),
-      range(
-        visible.map((r) => r.humidity),
-        HUMIDITY_STEP,
-      ),
-    ],
-  } satisfies ChartOption;
+  return [
+    range(
+      visible.map((r) => r.temperature),
+      TEMPERATURE_STEP,
+    ),
+    range(
+      visible.map((r) => r.humidity),
+      HUMIDITY_STEP,
+    ),
+  ] as const;
 }
 
 /** 押した時刻と、そのときの気温・湿度（「12/3 04:00」「気温 9.4℃」「湿度 44%」） */

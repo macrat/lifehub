@@ -1,5 +1,10 @@
 import { queryOptions } from '@tanstack/react-query';
-import type { ClimateMeter, ClimateReading, LemonClimate } from '../../../shared/climate.ts';
+import {
+  type ClimateMeter,
+  type ClimateReading,
+  type LemonClimate,
+  sortClimateReadings,
+} from '../../../shared/climate.ts';
 import { toDateString } from '../../../shared/date.ts';
 import { api, write } from '../../lib/api.ts';
 import type { HistorySource } from '../../lib/history.ts';
@@ -29,7 +34,7 @@ export const climateReadingHistory: HistorySource<ClimateReading, { deviceId: st
   fetch: ({ deviceId }, before, signal) =>
     api.climate.readings.query({ deviceId, before }, { signal }),
   dayOf: (reading) => toDateString(new Date(reading.readAt)),
-  sort: (readings) => readings.toSorted((a, b) => a.readAt.localeCompare(b.readAt)),
+  sort: sortClimateReadings,
   oldestFirst: true,
 };
 

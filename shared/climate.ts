@@ -1,5 +1,7 @@
+import { compareKeys } from './sort.ts';
+
 /** 温度（℃）と湿度（%）の、ある期間の最低と最高 */
-type ClimateRange = {
+export type ClimateRange = {
   minTemperature: number;
   maxTemperature: number;
   minHumidity: number;
@@ -17,6 +19,11 @@ export const LEMON_CLIMATE_HOURS = 24;
 
 /** 温湿度計の 1 回の値（`readAt` は LifeHub が SwitchBot から読んだ時刻。ISO 8601） */
 export type ClimateReading = { readAt: string; temperature: number; humidity: number };
+
+/** 時刻の古い順（推移の 1 ページの中の並び。`HistoryPage` は古い順） */
+export function sortClimateReadings(readings: ClimateReading[]): ClimateReading[] {
+  return readings.toSorted((a, b) => compareKeys(a.readAt, b.readAt));
+}
 
 /** 温湿度計 1 台（推移の画面のセンサーの切り替えと、レモンのタブに出す 1 台を選ぶ画面の一覧の 1 行） */
 export type ClimateMeter = {

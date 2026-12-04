@@ -72,23 +72,19 @@ describe('温湿度の推移のグラフ', () => {
       start: new Date('2026-11-30T00:00:00Z').getTime(),
       end: new Date('2026-12-03T00:00:00Z').getTime(),
     };
-    expect(axisRanges(readings, window)).toEqual({
-      yAxis: [
-        { min: 8, max: 17 },
-        { min: 40, max: 55 },
-      ],
-    });
+    expect(axisRanges(readings, window)).toEqual([
+      { min: 8, max: 17 },
+      { min: 40, max: 55 },
+    ]);
     // 値がちょうど刻みの上でも、線が上端・下端に接しないよう 1 刻み外へ広がる
     expect(
       axisRanges([at('2026-12-01T00:00:00Z', 10, 45), at('2026-12-02T00:00:00Z', 16, 50)], window),
-    ).toEqual({
-      yAxis: [
-        { min: 9, max: 17 },
-        { min: 40, max: 55 },
-      ],
-    });
+    ).toEqual([
+      { min: 9, max: 17 },
+      { min: 40, max: 55 },
+    ]);
     // 期間に値が無ければ読んだ値すべての範囲
-    expect(axisRanges(readings, { start: 0, end: 1 }).yAxis[0]).toEqual({
+    expect(axisRanges(readings, { start: 0, end: 1 })[0]).toEqual({
       min: 'dataMin',
       max: 'dataMax',
     });

@@ -1,8 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { LemonMeterPicker } from '../../features/climate/components/LemonMeterPicker.tsx';
+import { NoMetersMessage } from '../../features/climate/components/NoMetersMessage.tsx';
 import { climateMetersQueryOptions, useSetLemonMeter } from '../../features/climate/queries.ts';
 import { useScreenQueries } from '../../lib/screen-data.ts';
-import { EmptyMessage, ListItemSkeleton, QueryView } from '../../lib/ui/QueryView.tsx';
+import { ListItemSkeleton, QueryView } from '../../lib/ui/QueryView.tsx';
 import { SubPageBar } from '../../lib/ui/SubPageBar.tsx';
 
 export const Route = createFileRoute('/_authenticated/lemon_/climate_/sensor')({
@@ -22,13 +23,11 @@ function LemonSensorPage() {
       <QueryView query={metersQuery} skeleton={<ListItemSkeleton />}>
         {(meters) =>
           meters.length === 0 ? (
-            <EmptyMessage>
-              温湿度計がまだありません（毎時の取り込みで SwitchBot の温湿度計を見つけます）
-            </EmptyMessage>
+            <NoMetersMessage />
           ) : (
             <LemonMeterPicker
               meters={meters}
-              onSelect={(meter) => setLemonMeter.mutate({ deviceId: meter.deviceId })}
+              onSelect={(deviceId) => setLemonMeter.mutate({ deviceId })}
             />
           )
         }

@@ -7,7 +7,8 @@ type Props = {
   meters: readonly ClimateMeter[];
   /** 出している温湿度計 */
   selected: ClimateMeter;
-  onSelect: (meter: ClimateMeter) => void;
+  /** 選んだ温湿度計のデバイス ID */
+  onSelect: (deviceId: string) => void;
 };
 
 /**
@@ -30,7 +31,7 @@ export function MeterMenu({ meters, selected, onSelect }: Props) {
       actions={meters.map((meter) => ({
         label: meter.name,
         selected: meter.deviceId === selected.deviceId,
-        onClick: () => onSelect(meter),
+        onClick: () => onSelect(meter.deviceId),
       }))}
     />
   );

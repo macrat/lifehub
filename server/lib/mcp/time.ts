@@ -87,19 +87,26 @@ export function weekdayOf(date: DateString): string {
 
 /**
  * 期間を読むツールの入力（最初の日・最後の日。どちらも省ける）と、それを期間に直す関数。
- * 省いた端は days 日の期間になるよう埋め（両方省けば今日から）、max 日を越えれば分けて読むよう文で返す
- * （一度に返す量を LLM の文脈に収める）。
+ * 省いた端は days 日の期間になるよう埋め、max 日を越えれば分けて読むよう文で返す（一度に返す量を LLM の文脈に収める）。
+ * 両方省いたときは今日から days 日間。記録が過去にしか無いもの（温湿度）は past にして、今日まで days 日間にする。
  */
-export function dateRangeInput(days: number, max: number) {
+export function dateRangeInput(days: number, max: number, { past = false } = {}) {
   const shape = {
-    from: dateStringSchema.optional().describe('最初の日（JST の YYYY-MM-DD）。省くと今日'),
+    from: dateStringSchema
+      .optional()
+      .describe(
+        `最初の日（JST の YYYY-MM-DD）。省くと ${past ? `to の ${days - 1} 日前` : '今日'}`,
+      ),
     to: dateStringSchema
       .optional()
-      .describe(`最後の日（その日を含む）。省くと from から ${days} 日間。期間は ${max} 日まで`),
+      .describe(
+        `最後の日（その日を含む）。${past ? `from も to も省くと今日まで ${days} 日間、from だけなら` : '省くと'} from から ${days} 日間。期間は ${max} 日まで`,
+      ),
   };
   const resolve = (input: { from?: DateRange['from']; to?: DateRange['to'] }): DateRange => {
-    const from = input.from ?? (input.to ? addDays(input.to, 1 - days) : today());
-    const range = { from, to: input.to ?? addDays(from, days - 1) };
+    const to = input.to ?? (past && !input.from ? today() : undefined);
+    const from = input.from ?? (to ? addDays(to, 1 - days) : today());
+    const range = { from, to: to ?? addDays(from, days - 1) };
     checkRules(range, dateRangeQuerySchema);
     if (diffDays(range.from, range.to) >= max) {
       throw new ValidationError(`期間は ${max} 日までです。分けて読んでください`);

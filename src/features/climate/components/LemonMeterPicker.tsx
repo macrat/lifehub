@@ -5,7 +5,8 @@ import type { ClimateMeter } from '../../../../shared/climate.ts';
 
 type Props = {
   meters: readonly ClimateMeter[];
-  onSelect: (meter: ClimateMeter) => void;
+  /** 選んだ温湿度計のデバイス ID */
+  onSelect: (deviceId: string) => void;
 };
 
 /** レモンのタブに出す温湿度計を 1 台選ぶラジオボタンの一覧（名前は SwitchBot のアプリで付けた名前のまま） */
@@ -15,10 +16,7 @@ export function LemonMeterPicker({ meters, onSelect }: Props) {
     <RadioGroup
       aria-label="レモンのタブに表示するセンサー"
       value={selected?.deviceId ?? ''}
-      onChange={(_, deviceId) => {
-        const meter = meters.find((m) => m.deviceId === deviceId);
-        if (meter) onSelect(meter);
-      }}
+      onChange={(_, deviceId) => onSelect(deviceId)}
       sx={{ px: 2, py: 1 }}
     >
       {meters.map((meter) => (

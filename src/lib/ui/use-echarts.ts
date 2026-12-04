@@ -41,19 +41,20 @@ export type ChartOption = echarts.ComposeOption<
   | AriaComponentOption
 >;
 
+/** 期間を動かせるグラフの設定。期間の操作（dataZoom）は配列で書く（`useECharts` が出している期間を添える） */
+export type WindowedChartOption = ChartOption & { dataZoom: DataZoomComponentOption[] };
+
 /** option の期間の操作（dataZoom）に、出している期間を添える */
-function withWindow(option: ChartOption, { start, end }: ChartWindow): ChartOption {
-  const zooms = option.dataZoom;
-  if (!Array.isArray(zooms)) return option;
+function withWindow(option: WindowedChartOption, { start, end }: ChartWindow): ChartOption {
   return {
     ...option,
-    dataZoom: zooms.map((zoom) => ({ ...zoom, startValue: start, endValue: end })),
+    dataZoom: option.dataZoom.map((zoom) => ({ ...zoom, startValue: start, endValue: end })),
   };
 }
 
 /**
  * ECharts を div に描く（口座の推移、温湿度の推移）。色の向き（mode）が変わったら作り直し、大きさは要素の大きさに合わせ続ける。
- * 期間の操作（option の dataZoom。配列で書く）は ECharts が描きながら進め、変わるたびに onWindowChange で知らせる。window は option を当てるとき
+ * 期間の操作（option の dataZoom）は ECharts が描きながら進め、変わるたびに onWindowChange で知らせる。window は option を当てるとき
  * （作り直し・系列や横軸が変わったとき）にだけ添える: 操作のたびに当て直すと系列を作り直すことになり、添えずに当てると
  * 期間が横軸に対する割合のまま残って、横軸が伸びたとき（古いほうを読み足したとき）にずれる。
  * 期間は操作の知らせの後に dataZoom から読む（知らせが持つのは割合で、その基準は横軸の min・max ではなくグラフの内部の範囲なので、
@@ -65,7 +66,7 @@ function withWindow(option: ChartOption, { start, end }: ChartWindow): ChartOpti
  */
 export function useECharts(
   mode: 'light' | 'dark',
-  option: ChartOption,
+  option: WindowedChartOption,
   window: ChartWindow,
   onWindowChange: (window: ChartWindow) => void,
   overlay?: ChartOption,
