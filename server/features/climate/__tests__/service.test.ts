@@ -114,6 +114,35 @@ describe('climate service', () => {
     ]);
   });
 
+  it('成功の応答でも 0℃・0% の台は値として記録せず、失敗として投げる', async () => {
+    serve({
+      METER_A: { temperature: 8.4, humidity: 40 },
+      METER_B: { temperature: 0, humidity: 0 },
+      METER_C: { temperature: 0, humidity: 0 },
+    });
+    await expect(recordReadings(CREDENTIALS, AT_9)).rejects.toThrow(AggregateError);
+    const meters = await listMeters();
+    expect(meters.map((m) => [m.name, m.latest?.temperature ?? null])).toEqual([
+      ['温湿度計A', 8.4],
+      ['温湿度計B', null],
+      ['温湿度計C', null],
+    ]);
+  });
+
+  it('0℃ でも湿度があれば、0% でも温度があれば、値として記録する', async () => {
+    serve({
+      METER_A: { temperature: 0, humidity: 75 },
+      METER_B: { temperature: 21.3, humidity: 0 },
+    });
+    await recordReadings(CREDENTIALS, AT_9);
+    const meters = await listMeters();
+    expect(meters.map((m) => [m.name, m.latest?.temperature, m.latest?.humidity])).toEqual([
+      ['温湿度計A', 0, 75],
+      ['温湿度計B', 21.3, 0],
+      ['温湿度計C', 20, 50],
+    ]);
+  });
+
   it('アプリで付け直した名前を追い、レモンの木のそばの 1 台を選び替えられる', async () => {
     serve({
       METER_A: { temperature: 8, humidity: 40 },

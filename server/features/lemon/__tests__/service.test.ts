@@ -238,5 +238,18 @@ describe('lemon service', () => {
         ['温湿度計B', null],
       ]);
     });
+
+    it('SwitchBot が 0℃・0% を返したら、記録の保存は成功のまま、温湿度は書かない', async () => {
+      serveStatus({ temperature: 0, humidity: 0 });
+      const log = await logCare(
+        { careTypes: ['water'], doneAt: new Date(), note: null },
+        { userId },
+      );
+      expect((await listLogs({})).items.map((l) => l.id)).toEqual([log.id]);
+      expect(await readings()).toEqual([
+        ['温湿度計A', null],
+        ['温湿度計B', null],
+      ]);
+    });
   });
 });
