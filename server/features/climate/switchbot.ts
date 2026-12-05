@@ -94,11 +94,10 @@ export async function fetchMeterStatus(
   credentials: SwitchBotCredentials,
   deviceId: string,
 ): Promise<MeterStatus> {
-  const status = statusSchema.parse(
-    await get(`/devices/${encodeURIComponent(deviceId)}/status`, credentials),
-  );
+  const path = `/devices/${encodeURIComponent(deviceId)}/status`;
+  const status = statusSchema.parse(await get(path, credentials));
   if (status.temperature === 0 && status.humidity === 0) {
-    throw new Error('SwitchBot returned 0°C and 0% as the status, not a measurement');
+    throw new Error(`SwitchBot ${path} returned 0°C and 0% as the status, not a measurement`);
   }
   return { temperature: status.temperature, humidity: Math.round(status.humidity) };
 }
