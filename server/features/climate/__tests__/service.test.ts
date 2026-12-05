@@ -99,25 +99,10 @@ describe('climate service', () => {
     ]);
   });
 
-  it('1 台が失敗してもほかの台は記録し、失敗は後で投げる', async () => {
+  it('1 台が失敗しても（成功の応答で 0℃・0% を返した台も失敗）ほかの台は記録し、失敗は後で投げる', async () => {
     serve({
       METER_A: { temperature: 8.4, humidity: 40 },
       METER_B: null,
-      METER_C: { temperature: 20, humidity: 50 },
-    });
-    await expect(recordReadings(CREDENTIALS, AT_9)).rejects.toThrow(AggregateError);
-    const meters = await listMeters();
-    expect(meters.map((m) => [m.name, m.latest?.temperature ?? null])).toEqual([
-      ['温湿度計A', 8.4],
-      ['温湿度計B', null],
-      ['温湿度計C', 20],
-    ]);
-  });
-
-  it('成功の応答でも 0℃・0% の台は値として記録せず、失敗として投げる', async () => {
-    serve({
-      METER_A: { temperature: 8.4, humidity: 40 },
-      METER_B: { temperature: 0, humidity: 0 },
       METER_C: { temperature: 0, humidity: 0 },
     });
     await expect(recordReadings(CREDENTIALS, AT_9)).rejects.toThrow(AggregateError);
