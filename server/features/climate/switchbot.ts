@@ -85,13 +85,19 @@ export async function fetchMeters(credentials: SwitchBotCredentials): Promise<Me
 /**
  * 温湿度計の今の値。SwitchBot のクラウドにある値で、ハブが温湿度計から集めて上げたもの。
  * いつ測った値かは応答に無い。
+ * 温度も湿度もちょうど 0 なら、測った値ではないとして投げる。
+ * WHY: SwitchBot は `statusCode` 100 の成功の応答のまま、測った値の代わりに温度 0・湿度 0 を返すことがある。
+ * 0℃ と 0% が同時に出る空気は家の中にも外にも無いので、測った値として残すと最低気温・最低湿度を偽る。
+ * WHY NOT 片方だけ 0 も弾く: 冬の外の 0℃ は本当の値でありうるので、両方そろったときだけにする。
  */
 export async function fetchMeterStatus(
   credentials: SwitchBotCredentials,
   deviceId: string,
 ): Promise<MeterStatus> {
-  const status = statusSchema.parse(
-    await get(`/devices/${encodeURIComponent(deviceId)}/status`, credentials),
-  );
+  const path = `/devices/${encodeURIComponent(deviceId)}/status`;
+  const status = statusSchema.parse(await get(path, credentials));
+  if (status.temperature === 0 && status.humidity === 0) {
+    throw new Error(`SwitchBot ${path} returned 0°C and 0% as the status, not a measurement`);
+  }
   return { temperature: status.temperature, humidity: Math.round(status.humidity) };
 }
