@@ -32,11 +32,11 @@ const ME = 'https://moneyforward.com';
  * 関数の環境変数（DB の接続文字列などの秘密）も読める。配布元のアセットが差し替えられたら、それを動かさずに止める。
  * 版は `@sparticuz/chromium-min` と同じにする（上げたら SHA-256 も替える。食い違いはテストで落とす）。
  */
-const CHROMIUM_VERSION = '158.0.0';
+const CHROMIUM_VERSION = '158.0.1';
 export const CHROMIUM_PACK = {
   version: CHROMIUM_VERSION,
   url: `https://github.com/Sparticuz/chromium/releases/download/v${CHROMIUM_VERSION}/chromium-v${CHROMIUM_VERSION}-pack.x64.tar`,
-  sha256: 'aa92377c9395bb548b76188ad49dd9d841e90484671b9beb53f40c1b789ff8e9',
+  sha256: '7974ca7a4afb807d6f83dbceb7f1635cd5d06bdff656c26a13f2c71c98a55801',
 };
 
 /** 落とすのを待つ長さ（約 70MB） */
