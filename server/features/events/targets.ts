@@ -24,8 +24,7 @@ export async function findMaster(id: string): Promise<EventWithParticipants> {
  * 呼び出し側は rrule が null かどうかを改めて確かめなくてよい。
  */
 export type Target =
-  | { scope: 'all' }
-  | { scope: 'this' | 'following'; rrule: string; occurrenceStart: Date };
+  { scope: 'all' } | { scope: 'this' | 'following'; rrule: string; occurrenceStart: Date };
 
 /**
  * 指定された範囲を実際に行う操作に読み替え、回の指定を検証する。

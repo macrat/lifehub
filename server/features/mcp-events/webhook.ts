@@ -9,8 +9,7 @@ import { Webhook } from 'standardwebhooks';
 
 /** 送った結果。届かなかった（接続できない・時間切れ・TLS の失敗・内部のアドレス）ときは status を持たない */
 type WebhookResponse =
-  | { status: number; body: string }
-  | { failure: 'connection_refused' | 'timeout' | 'tls_error' };
+  { status: number; body: string } | { failure: 'connection_refused' | 'timeout' | 'tls_error' };
 
 const TIMEOUT_MS = 10_000;
 /** 受け手の応答は検証の challenge を読むだけなので、それより大きい本文は読まずに切る */
