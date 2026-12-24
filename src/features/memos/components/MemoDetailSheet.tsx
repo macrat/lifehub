@@ -1,5 +1,6 @@
 import Typography from '@mui/material/Typography';
 import { RecordSheet } from '../../../lib/ui/RecordSheet.tsx';
+import { memoText } from '../memo-text.ts';
 import type { Memo } from '../queries.ts';
 import { useMemoDetail } from '../use-memo-detail.tsx';
 import { MemoField } from './MemoField.tsx';
@@ -28,7 +29,7 @@ export function MemoDetailSheet({ memo, initialEditing = false, onClose }: Props
         <>
           <Typography color="textSecondary">{detail.byline}</Typography>
           <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-            {memo.body}
+            {memoText(memo.body)}
           </Typography>
         </>
       )}
