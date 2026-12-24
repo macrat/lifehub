@@ -50,7 +50,12 @@ type McpCaller = { userId: string; clientId: string; consentId: string };
 function createMcpServer({ userId, clientId, consentId }: McpCaller): McpServer {
   const server = new McpServer(
     { name: 'lifehub', version: '2.0.0' },
-    { instructions: INSTRUCTIONS },
+    {
+      instructions: INSTRUCTIONS,
+      // 一覧はデプロイでしか変わらず、知らせることが無い。SDK の既定（true）のままだと、購読
+      // （`subscriptions/listen`）した接続が開いたまま残り、Vercel Function が時間切れまで動き続ける
+      capabilities: { tools: { listChanged: false } },
+    },
   );
   let people: Promise<Person[]> | undefined;
   const ctx: McpContext = {

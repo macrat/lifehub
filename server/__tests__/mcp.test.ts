@@ -62,6 +62,17 @@ describe('MCP server', () => {
     }
   });
 
+  it('一覧の変化を購読されても、接続を開いたまま保たずに応答を終える', async () => {
+    const client = await connect(userId);
+    const subscription = await client.listen({
+      toolsListChanged: true,
+      promptsListChanged: true,
+      resourcesListChanged: true,
+    });
+    // 開いたままなら closed が決まらず、テストが時間切れで落ちる
+    expect(await subscription.closed).toBe('graceful');
+  });
+
   it('get_overview は今日・ユーザーの名前と自分・今日と明日の日・レモンの状況を返す', async () => {
     const client = await connect(userId);
     const overview = await call<{
