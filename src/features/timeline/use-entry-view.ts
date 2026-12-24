@@ -11,6 +11,7 @@ import type { CareType } from '../../../shared/validation/lemon.ts';
 import { ADD_KINDS } from '../../lib/add-kinds.ts';
 import { formatTimelineDays, formatTimelineTime } from '../../lib/date.ts';
 import { participantColors } from '../events/use-participant-colors.ts';
+import { memoText } from '../memos/memo-text.ts';
 import { MoneyIcon } from '../money/icon.ts';
 import { partiesInOrder } from '../money/parties.ts';
 import { recordAmount, recordOwner } from '../money/record-text.ts';
@@ -111,7 +112,7 @@ export function useEntryView(entry: TimelineEntry): EntryView {
         icon: memo.mcpClientName ? SmartToyIcon : ADD_KINDS.memo.icon,
         heading: writerName(memo.createdBy, memo.mcpClientName),
         pinned: memo.pinned,
-        body: memo.body,
+        body: memoText(memo.body),
       };
     }
   }
