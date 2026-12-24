@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { addDays, today } from '../../shared/date.ts';
 import { newId } from '../../shared/id.ts';
 import { climateMeters, climateReadings } from '../features/climate/schema.ts';
-import { grantConsent } from '../features/mcp-clients/__tests__/fixtures.ts';
+import { grantConsent, TEST_CLIENT_ID } from '../features/mcp-clients/__tests__/fixtures.ts';
 import { moneyRecords } from '../features/money/schema.ts';
 import { db } from '../lib/db/client.ts';
 import { resetUsers } from '../lib/db/test-db.ts';
+import { serveMcp } from '../mcp.ts';
 import { call, connect, type Day, type Entry, fail, readDays, run } from './mcp-client.ts';
 
 describe('MCP server', () => {
@@ -60,6 +61,41 @@ describe('MCP server', () => {
         ref,
       ).toBe(true);
     }
+  });
+
+  it('一覧の変化を購読されても、接続を開いたまま保たずに応答を終える', async () => {
+    const consentId = await grantConsent(userId, TEST_CLIENT_ID);
+    const response = await serveMcp(
+      new Request('http://localhost/api/mcp', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          'mcp-protocol-version': '2026-07-28',
+          'mcp-method': 'subscriptions/listen',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'subscriptions/listen',
+          params: {
+            notifications: {
+              toolsListChanged: true,
+              promptsListChanged: true,
+              resourcesListChanged: true,
+            },
+            _meta: {
+              'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+              'io.modelcontextprotocol/clientInfo': { name: 'test', version: '0.0.0' },
+              'io.modelcontextprotocol/clientCapabilities': {},
+            },
+          },
+        }),
+      }),
+      { userId, clientId: TEST_CLIENT_ID, consentId },
+    );
+    // 開いたままなら text() が終わらず、テストが時間切れで落ちる
+    expect(await response.text()).toContain('"resultType":"complete"');
   });
 
   it('get_overview は今日・ユーザーの名前と自分・今日と明日の日・レモンの状況を返す', async () => {

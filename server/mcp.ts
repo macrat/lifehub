@@ -46,11 +46,16 @@ type McpCaller = { userId: string; clientId: string; consentId: string };
 /**
  * リクエストごとに MCP サーバーを組み立てる（ステートレス。サーバーレスのためセッションを持たない）。
  * ツールは UI と同じ service 層を呼ぶ。
+ *
+ * ツールの一覧の変化は知らせない（`listChanged: false`）。
+ * WHY: SDK は書かなければ true と宣言し、購読（`subscriptions/listen`）したクライアントとの接続を開いたまま保つ。
+ * Vercel Function は接続が開いている間ずっと、実行時間の上限（300 秒）までメモリの枠を使い、一覧はデプロイでしか
+ * 変わらないので、待っても知らせることが無い。
  */
 function createMcpServer({ userId, clientId, consentId }: McpCaller): McpServer {
   const server = new McpServer(
     { name: 'lifehub', version: '2.0.0' },
-    { instructions: INSTRUCTIONS },
+    { instructions: INSTRUCTIONS, capabilities: { tools: { listChanged: false } } },
   );
   let people: Promise<Person[]> | undefined;
   const ctx: McpContext = {
