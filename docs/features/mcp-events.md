@@ -41,7 +41,8 @@ MCP クライアント（ChatGPT など）が、記録が足された・変え�
 - 本文は Standard Webhooks の署名付き（`standardwebhooks`。ヘッダーは `webhook-id`・`webhook-timestamp`・`webhook-signature`・`X-MCP-Subscription-Id`）。`webhook-id` は `eventId` と同じで、送り直しても変えない。
   - 記録の変化の追加と削除の `eventId` は記録（回）の ref から決める（`evt_added_<ref>` / `evt_deleted_<ref>`）。どちらも記録ごとに 1 度きりなので、オフラインで溜めた書き込みの再送で同じ追加・削除がもう一度知らされても、受け手が重複として捨てられる。編集は毎回別の出来事なので新しく採番する。
 - 届かなければ 2 秒後と 10 秒後に送り直す。410 は受け手が購読をやめたので購読を消す。413 とほかの 4xx は送り直しても変わらないので諦める（408 と 429 は送り直す）。WHY NOT QStash で送り直す: 送る先が受け手 1 つにつき 1 回で済み、応答の後の数秒で終わる。
-- 受け手が内部のアドレス（ループバック・プライベート・リンクローカル・クラウドのメタデータなど）なら送らない（`request-filtering-agent`）。名前を引いた後のアドレスで確かめてそこへ繋ぐので、DNS rebinding でも内部へ届かない。HTTPS だけで、リダイレクトは追わない。
+- 受け手が内部のアドレス（ループバック・プライベート・リンクローカル・クラウドのメタデータなど）なら送らない（MCP SDK の `nodeWebhookSender`）。名前を引いた後のアドレスで確かめてそこへ繋ぐので、DNS rebinding でも内部へ届かない。HTTPS だけで、リダイレクトは追わず、5 秒で応答が無ければ届かなかったとみなす。
+- 購読の受け付けと配信の順序は自前で持つ。WHY NOT SDK の `EventsExtension`: まだ実験的で、マイナー更新で形が変わりうる。ChatGPT が読む `capabilities.events` も知らせない。
 
 ## 購読
 
