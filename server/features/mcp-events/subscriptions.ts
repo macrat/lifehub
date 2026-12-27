@@ -88,7 +88,7 @@ async function verifyEndpoint(
   const body = JSON.stringify({ type: 'verification', challenge });
   const id = `msg_verification_${newId()}`;
   const response = await postWebhook(url, webhookHeaders(subscriptionId, [secret], id, body), body);
-  if ('failure' in response) return { ok: false, reason: response.failure };
+  if ('error' in response) return { ok: false, reason: response.error };
   if (response.status >= 500) return { ok: false, reason: 'http_5xx' };
   if (response.status < 200 || response.status >= 300) return { ok: false, reason: 'http_4xx' };
   if (!echoes(response.body, challenge)) return { ok: false, reason: 'challenge_failed' };
