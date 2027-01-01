@@ -205,9 +205,12 @@ test('口座のタイルを押すとその口座の推移のグラフが開き�
     .click();
   await expect(page).toHaveURL(/\/money\/balances\?accounts=/);
 
-  // AppBar に出している期間（最初は今日までの過去 3 か月）。グラフは ECharts が読み上げ用の説明を付ける
+  // AppBar に出している期間（最初は今日までの過去 3 か月）。1〜3 月は年をまたぐので、終わりの日にも年が付く。
+  // グラフは ECharts が読み上げ用の説明を付ける
   const [, month, date] = TODAY.split('-').map(Number);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(`〜 ${month}/${date}`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    new RegExp(`〜 (\\d{4}/)?${month}/${date}$`),
+  );
   const chart = page.locator('[aria-label*="テスト銀行"]');
   await expect(chart).toBeVisible();
   await expect(chart).not.toHaveAttribute('aria-label', /テストカード/);
