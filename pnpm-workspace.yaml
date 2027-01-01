@@ -8,15 +8,17 @@ allowBuilds:
 # Dependabot はこの設定を読まないので、同じ猶予を .github/dependabot.yml の cooldown にも書く。
 minimumReleaseAge: 4320
 
-# デプロイツールが固定する脆弱な間接依存を修正版に揃える。
+# デプロイツールなどが連れてくる脆弱な間接依存を修正版に揃える。
 overrides:
   '@esbuild-kit/core-utils>esbuild': 0.25.12
   '@tootallnate/once@<2.0.1': 2.0.1
   'ajv@>=8 <8.20.0': 8.20.0
-  'js-yaml@>=4 <4.3.2': 4.3.2
+  'js-yaml@>=4 <4.3.3': 4.3.3
   'minimatch@>=10 <10.2.6': 10.2.6
   'path-to-regexp@>=6 <6.3.0': 6.3.0
   'path-to-regexp@>=8 <8.4.2': 8.4.2
+  'semver@>=7 <7.8.6': 7.8.6
   'smol-toml@<1.9.0': 1.9.0
   'tar@>=7 <7.5.24': 7.5.24
   'undici@>=5 <6.29.1': 6.29.1
+  'ws@>=8 <8.23.4': 8.23.4

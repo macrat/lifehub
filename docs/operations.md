@@ -71,10 +71,10 @@ Neon ブランチ `preview/pr-<番号>` を削除。Free プランのブラン�
 1. `terraform apply -auto-approve`
 2. `drizzle-kit migrate`（`DATABASE_URL` は `terraform output`）
 3. `vercel pull --environment=production` → `vercel build --prod`
-4. ソースマップを Sentry へ送る（`sentry-cli sourcemaps inject` / `upload`。失敗してもデプロイは続ける）
+4. ソースマップを Sentry へ送る（`sentry sourcemap inject` / `upload`。失敗してもデプロイは続ける）
 5. ソースマップを消す（公開しない）
 6. `vercel deploy --prebuilt --prod`
-7. Sentry のリリースに前のリリースからのコミットを紐付ける（`sentry-cli releases new` → `set-commits --auto` → `finalize`。失敗してもデプロイは続ける）。Sentry の GitHub 連携に登録済みのリポジトリのコミットとして紐付くので、コミットメッセージの `Fixes <Issue>` でそのリリースが出たときに Issue が解決済みになる
+7. Sentry のリリースに前のリリースからのコミットを紐付ける（`sentry release create` → `set-commits --auto` → `finalize`。失敗してもデプロイは続ける）。Sentry の GitHub 連携に登録済みのリポジトリのコミットとして紐付くので、コミットメッセージの `Fixes <Issue>` でそのリリースが出たときに Issue が解決済みになる
 
 ### Preview 環境の挙動
 
